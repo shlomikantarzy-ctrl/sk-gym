@@ -1,0 +1,791 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#101317">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>SK Gym</title>
+<style>
+:root{
+  --bg:#101317; --surface:#181c22; --surface2:#1f252d; --line:#2a313a;
+  --text:#e8eaed; --muted:#98a2ad; --faint:#6b7480;
+  --accent:#7cb7a6; --accent-soft:rgba(124,183,166,.14); --accent-ink:#0e1a16;
+  --warm:#d9b46e; --warm-soft:rgba(217,180,110,.14);
+  --radius:14px; --tab-h:64px;
+  --safe-b:env(safe-area-inset-bottom,0px); --safe-t:env(safe-area-inset-top,0px);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{font-size:16px;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Hebrew","Arial Hebrew",Arial,sans-serif;
+  line-height:1.5;padding-bottom:calc(var(--tab-h) + var(--safe-b) + 16px)}
+button{font:inherit;color:inherit}
+.wrap{width:100%;max-width:720px;margin:0 auto;padding:0 14px}
+.ltr{direction:ltr;unicode-bidi:isolate;text-align:right}
+.n{unicode-bidi:isolate;white-space:nowrap}
+
+/* header */
+header{position:sticky;top:0;z-index:20;background:rgba(16,19,23,.96);backdrop-filter:blur(8px);
+  border-bottom:1px solid var(--line);padding-top:var(--safe-t)}
+.hrow{display:flex;align-items:center;gap:8px;padding:8px 0 4px}
+.brand{font-size:.8125rem;font-weight:700;letter-spacing:.04em;color:var(--muted)}
+.weekpill{margin-inline-start:auto;display:flex;align-items:center;gap:4px}
+.nav-btn{width:36px;height:36px;border-radius:10px;border:1px solid var(--line);background:var(--surface);
+  display:grid;place-items:center;font-size:1rem;cursor:pointer}
+.weektxt{min-width:112px;text-align:center;font-weight:700;font-size:.9375rem}
+.weektxt small{display:block;font-weight:500;color:var(--muted);font-size:.75rem;line-height:1.2}
+.today-btn{display:none;border:1px solid var(--warm);color:var(--warm);background:transparent;border-radius:10px;
+  padding:0 10px;height:36px;font-size:.8125rem;font-weight:700;cursor:pointer}
+.today-btn.show{display:block}
+.prog{height:3px;background:var(--surface2);border-radius:4px;overflow:hidden;margin:2px 0 8px}
+.prog i{display:block;height:100%;background:var(--accent);border-radius:4px}
+
+/* day strip */
+.strip{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;padding-bottom:10px}
+.dbtn{position:relative;border:1px solid var(--line);background:var(--surface);border-radius:12px;
+  padding:5px 2px 4px;text-align:center;cursor:pointer;min-height:50px}
+.dbtn b{display:block;font-size:1rem}
+.dbtn span{display:block;font-size:.6875rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dbtn.gym b{color:var(--text)}
+.dbtn.light b{color:var(--muted)}
+.dbtn.sel{background:var(--accent);border-color:var(--accent)}
+.dbtn.sel b,.dbtn.sel span{color:var(--accent-ink)}
+.dbtn.today::after{content:"";position:absolute;top:5px;left:5px;width:7px;height:7px;border-radius:50%;background:var(--warm)}
+.dbtn.done::before{content:"✓";position:absolute;top:2px;right:6px;font-size:.6875rem;font-weight:800;color:var(--accent)}
+.dbtn.sel.done::before{color:var(--accent-ink)}
+
+/* day hero */
+.hero{margin:16px 0 12px}
+.hero .dayname{font-size:1.75rem;font-weight:800;line-height:1.2;margin:0}
+.hero .daytitle{font-size:1.125rem;font-weight:600;color:var(--accent);margin:4px 0 10px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-size:.8125rem;padding:4px 10px;border-radius:999px;background:var(--surface2);color:var(--muted);border:1px solid var(--line)}
+.chip.strong{color:var(--text)}
+.note{margin:12px 0;padding:12px 14px;border-radius:12px;font-size:.9375rem;border:1px solid var(--line);background:var(--surface)}
+.note.warm{border-color:rgba(217,180,110,.45);background:var(--warm-soft)}
+.note.accent{border-color:rgba(124,183,166,.45);background:var(--accent-soft)}
+.note b{color:var(--text)}
+.section-label{font-size:.8125rem;font-weight:700;color:var(--muted);letter-spacing:.04em;margin:20px 2px 8px}
+
+/* exercise card */
+.ex{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:14px;margin-bottom:10px}
+.ex-top{display:flex;gap:12px;align-items:flex-start}
+.num{flex:0 0 32px;height:32px;border-radius:10px;background:var(--accent-soft);color:var(--accent);
+  display:grid;place-items:center;font-weight:800;font-size:.9375rem}
+.ex.heavy .num{background:var(--warm-soft);color:var(--warm)}
+.ex-name{font-size:1.125rem;font-weight:700;line-height:1.35;margin:0}
+.ex-en{font-size:.8125rem;color:var(--faint);margin-top:2px}
+.ex-target{font-size:.875rem;color:var(--muted);margin-top:2px}
+.stats{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 0}
+.stat{border-radius:10px;padding:6px 12px;background:var(--surface2);font-size:.875rem;color:var(--muted)}
+.stat.main{background:var(--accent);color:var(--accent-ink);font-weight:800;font-size:1rem}
+.ex.heavy .stat.main{background:var(--warm);color:#1d160a}
+.tag{font-size:.75rem;font-weight:700;padding:2px 8px;border-radius:6px;background:var(--warm-soft);color:var(--warm);margin-inline-start:6px;vertical-align:2px}
+.load{font-size:.875rem;color:var(--muted);margin-top:10px}
+.alt{margin-top:10px;padding:9px 12px;border-radius:10px;background:var(--surface2);font-size:.875rem;color:var(--muted)}
+.alt b{color:var(--text);font-weight:600}
+details.how{margin-top:10px;border-top:1px solid var(--line);padding-top:6px}
+details.how summary{list-style:none;cursor:pointer;font-weight:600;font-size:.9375rem;color:var(--accent);padding:8px 0;display:flex;align-items:center;gap:6px}
+details.how summary::-webkit-details-marker{display:none}
+details.how summary::after{content:"";margin-inline-start:auto;width:8px;height:8px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg);transition:transform .15s;margin-top:-4px}
+details.how[open] summary::after{transform:rotate(225deg);margin-top:4px}
+details.how ol{margin:4px 0 8px;padding-inline-start:20px;font-size:.9375rem}
+details.how li{margin-bottom:6px}
+.vbtn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:44px;border-radius:10px;
+  border:1px solid var(--line);background:var(--surface2);color:var(--text);text-decoration:none;font-weight:600;font-size:.9375rem;margin-top:6px}
+.donebar{margin:18px 0 8px}
+.donebtn{width:100%;min-height:52px;border-radius:14px;border:1px solid var(--accent);background:transparent;color:var(--accent);
+  font-weight:800;font-size:1rem;cursor:pointer}
+.donebtn.on{background:var(--accent);color:var(--accent-ink)}
+.walk-card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:16px}
+.walk-card ul{margin:6px 0 0;padding-inline-start:20px}
+
+/* year tab */
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:16px;margin:12px 0}
+.card h2{font-size:1.25rem;margin:0 0 4px}
+.card h3{font-size:1rem;margin:0 0 6px}
+.card p{margin:4px 0;color:var(--muted);font-size:.9375rem}
+.card ul{margin:6px 0 0;padding-inline-start:20px;font-size:.9375rem}
+.card li{margin-bottom:6px}
+.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.kpi{background:var(--surface2);border-radius:10px;padding:10px;text-align:center}
+.kpi b{display:block;font-size:1rem}
+.kpi span{font-size:.75rem;color:var(--muted)}
+.blk{margin:14px 0}
+.blk-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:6px}
+.blk-h b{font-size:.9375rem}
+.blk-h span{font-size:.75rem;color:var(--muted)}
+.weeks{display:grid;grid-template-columns:repeat(9,1fr);gap:5px}
+.wk{aspect-ratio:1;border-radius:8px;border:1px solid var(--line);background:var(--surface);font-size:.8125rem;font-weight:700;
+  display:grid;place-items:center;cursor:pointer;color:var(--muted)}
+.wk.past{background:var(--surface2);color:var(--faint)}
+.wk.del{border-style:dashed}
+.wk.cur{background:var(--warm);color:#1d160a;border-color:var(--warm)}
+.wk.view{outline:2px solid var(--accent);outline-offset:1px}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:.75rem;color:var(--muted);margin-top:6px}
+
+/* nutrition */
+.totals{position:sticky;top:calc(var(--hdr,90px) + 8px);z-index:5;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:12px 14px;margin:12px 0}
+.tot-row{display:flex;justify-content:space-between;font-size:.875rem;color:var(--muted)}
+.tot-row b{color:var(--text);font-size:1.25rem}
+.bar{height:8px;background:var(--surface2);border-radius:8px;overflow:hidden;margin-top:8px;position:relative}
+.bar i{display:block;height:100%;background:var(--accent)}
+.bar i.over{background:var(--warm)}
+.meal h3{font-size:1rem;margin:18px 2px 8px}
+.opt{display:block;width:100%;text-align:right;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:8px;cursor:pointer}
+.opt.on{border-color:var(--accent);background:var(--accent-soft)}
+.opt b{font-size:.9375rem}
+.opt p{margin:4px 0 0;font-size:.8125rem;color:var(--muted)}
+.opt .mac{font-size:.75rem;color:var(--faint);margin-top:4px}
+
+/* guide */
+.set-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px}
+.set-row input{flex:1;min-width:150px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--surface2);color:var(--text);padding:0 12px;font-size:1rem}
+.btn{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--surface2);padding:0 14px;font-weight:700;cursor:pointer}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.danger.arm{border-color:var(--warm);color:var(--warm)}
+
+/* tabs */
+nav.tabs{position:fixed;bottom:0;left:0;right:0;z-index:30;background:#181c22;border-top:1px solid var(--line);
+  padding-bottom:var(--safe-b)}
+nav.tabs .in{max-width:720px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr);height:var(--tab-h)}
+.tab{border:0;background:transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+  color:var(--faint);font-size:.75rem;font-weight:600;cursor:pointer}
+.tab svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tab.on{color:var(--accent)}
+.page{display:none}.page.on{display:block}
+body:not(.p-day) .strip, body:not(.p-day) .fab{display:none}
+
+/* timer */
+.fab{position:fixed;left:12px;bottom:calc(var(--tab-h) + var(--safe-b) + 12px);z-index:31;height:52px;min-width:52px;padding:0 14px;justify-content:center;
+  border-radius:26px;border:0;background:var(--surface2);color:var(--text);box-shadow:0 6px 20px rgba(0,0,0,.45);
+  font-weight:800;font-size:1rem;display:flex;align-items:center;gap:8px;cursor:pointer;outline:1px solid var(--line)}
+.fab.run{background:var(--warm);color:#1d160a}
+.fab svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round}
+.sheet{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.5);display:none;align-items:flex-end}
+.sheet.on{display:flex}
+.sheet .box{width:100%;max-width:720px;margin:0 auto;background:var(--surface);border-radius:18px 18px 0 0;padding:18px 16px calc(18px + var(--safe-b))}
+.sheet h3{margin:0 0 12px;font-size:1.0625rem}
+.tgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.tgrid .btn{min-height:56px;font-size:1rem}
+
+.logbox{margin-top:12px;border-top:1px solid var(--line);padding-top:4px}
+.target{background:var(--accent-soft);border:1px solid rgba(124,183,166,.35);border-radius:10px;padding:10px 12px;margin-top:10px;line-height:1.45}
+.target.up{background:var(--warm-soft);border-color:rgba(217,180,110,.5)}
+.target .th{font-size:1.0625rem;font-weight:800;color:var(--text)}
+.target .tw{font-size:.875rem;color:var(--muted);margin-top:3px}
+.target .tw b{color:var(--text)}
+.prev{font-size:.8125rem;color:var(--muted);margin-top:4px}
+.rec{font-size:.8125rem;color:var(--muted);margin-top:8px;padding:7px 10px;border-radius:8px;border:1px dashed var(--line)}
+.rec b{color:var(--text)}
+.unit-h,.setrow{display:grid;grid-template-columns:44px 1fr 16px 1fr;gap:8px;align-items:center}
+.unit-h{font-size:.75rem;color:var(--faint);margin-top:10px;text-align:center}
+.setrow{margin-top:8px}
+.setrow .sl{font-size:.8125rem;color:var(--muted);text-align:center}
+.setrow input{direction:ltr;width:100%;min-height:46px;border-radius:10px;border:1px solid var(--line);background:var(--surface2);color:var(--text);font-size:1.0625rem;font-weight:700;text-align:center;padding:0 6px;font-family:inherit}
+.setrow input:focus{outline:2px solid var(--accent);border-color:transparent}
+.setrow input::placeholder{color:var(--faint);font-weight:500}
+.setrow .x{text-align:center;color:var(--faint)}
+.setrow.ok .sl{color:var(--accent);font-weight:800}
+.setrow.wu{cursor:pointer;border:0;background:transparent;padding:0;font:inherit;color:inherit;width:100%}
+.setrow.wu .wv{min-height:40px;border-radius:10px;border:1px dashed var(--line);display:grid;place-items:center;color:var(--muted);font-size:.9375rem;direction:ltr}
+.setrow.wu .sl{font-size:.75rem}
+.setrow.wu.ok .wv{border-style:solid;border-color:rgba(124,183,166,.5);color:var(--text)}
+.tot{font-size:.75rem;color:var(--faint);text-align:center;margin-top:2px;grid-column:2}
+.next{margin-top:10px;font-size:.9375rem;padding:9px 12px;border-radius:10px;background:var(--surface2);display:none}
+.next.show{display:block}
+.next b{color:var(--accent)}
+.rir{margin-top:12px;font-size:.875rem;color:var(--muted)}
+.rirb{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:6px}
+.rirb button{min-height:42px;border-radius:10px;border:1px solid var(--line);background:var(--surface2);font-weight:700;cursor:pointer;direction:ltr}
+.rirb button.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.ex.complete{border-color:rgba(124,183,166,.65)}
+.ex.complete .num{background:var(--accent);color:var(--accent-ink)}
+.exdone{margin-top:10px;width:100%;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--surface2);font-weight:700;cursor:pointer}
+.ex.complete .exdone{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.hist{font-size:.875rem;color:var(--muted);margin:4px 0 8px;padding:0;list-style:none}
+.hist li{display:flex;justify-content:space-between;gap:8px;padding:5px 0;border-bottom:1px solid var(--line)}
+textarea.io{width:100%;min-height:90px;border-radius:10px;border:1px solid var(--line);background:var(--surface2);color:var(--text);padding:8px;font-size:.8125rem;margin-top:8px;direction:ltr}
+.toggle{display:flex;align-items:center;gap:10px;margin-top:10px;font-size:.9375rem}
+.toggle input{width:22px;height:22px;accent-color:var(--accent)}
+.mode{display:grid;grid-template-columns:auto 1fr 1fr;gap:8px;align-items:center;margin-top:14px;font-size:.875rem;color:var(--muted)}
+.mode button{min-height:38px;border-radius:10px;border:1px solid var(--line);background:var(--surface);font-weight:700;cursor:pointer}
+.mode button.on{background:var(--surface2);border-color:var(--accent);color:var(--accent)}
+.stat.side{background:transparent;border:1px solid var(--line)}
+.ex.warm .ex-name{font-size:1rem}
+
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="hrow">
+      <div class="brand">SK GYM</div>
+      <button class="today-btn" id="todayBtn">חזרה להיום</button>
+      <div class="weekpill">
+        <button class="nav-btn" id="prevW" aria-label="שבוע קודם">›</button>
+        <div class="weektxt" id="weekTxt"></div>
+        <button class="nav-btn" id="nextW" aria-label="שבוע הבא">‹</button>
+      </div>
+    </div>
+    <div class="prog"><i id="progBar"></i></div>
+    <div class="strip" id="strip"></div>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="page on" id="p-day"></section>
+  <section class="page" id="p-year"></section>
+  <section class="page" id="p-food"></section>
+  <section class="page" id="p-guide"></section>
+</main>
+
+<button class="fab" id="fab" aria-label="טיימר מנוחה">
+  <svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/></svg><span id="fabTxt"></span>
+</button>
+<div class="sheet" id="sheet"><div class="box">
+  <h3>טיימר מנוחה</h3>
+  <div class="tgrid">
+    <button class="btn" data-t="60">1:00</button><button class="btn" data-t="90">1:30</button>
+    <button class="btn" data-t="120">2:00</button><button class="btn" data-t="180">3:00</button>
+  </div>
+  <div class="set-row"><button class="btn" id="tStop" style="flex:1">עצירה</button><button class="btn" id="tClose" style="flex:1">סגירה</button></div>
+</div></div>
+
+<nav class="tabs"><div class="in">
+  <button class="tab on" data-p="day"><svg viewBox="0 0 24 24"><path d="M6 7v10M18 7v10M3 10v4M21 10v4M6 12h12"/></svg>אימון</button>
+  <button class="tab" data-p="year"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>שנה</button>
+  <button class="tab" data-p="food"><svg viewBox="0 0 24 24"><path d="M7 3v8a2 2 0 0 0 2 2v8M11 3v8M3 3v8a2 2 0 0 0 2 2M17 21V3c2.5 1.5 4 4.5 4 8h-4"/></svg>תזונה</button>
+  <button class="tab" data-p="guide"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8h.01M11 12h1v5h1"/></svg>מדריך</button>
+</div></nav>
+
+<script>
+const DATA = {"start": "2026-12-06", "EX": {"bench": {"name": "לחיצת חזה במוט", "en": "Barbell Bench Press", "target": "חזה, יד אחורית, כתף קדמית", "kind": "heavy", "how": ["שוכבים כשהעיניים מתחת למוט. מקרבים שכמות לאחור ולמטה, כפות רגליים יציבות על הרצפה.", "אחיזה קצת רחבה מהכתפיים. מורידים לאט (2–3 שניות) לחזה התחתון, מרפקים בזווית של כ-45° מהגוף.", "נוגעים קלות בחזה ודוחפים חזק למעלה. תמיד עם תפסי ביטחון במתקן."], "alt": "תפוס? לחיצת חזה בסמית' או במכונת לחיצת חזה, באותם סטים וחזרות.", "video": "rT7DgCr-3pg", "u": {"lab": "ק\"ג לצד", "inc": 2.5, "em": 2, "txt": "2.5 ק\"ג לכל צד", "bar": 20, "rec": "רושמים את המשקל בצד אחד של המוט, בלי המוט. מתחת מוצג הסך הכל."}, "side": "שתי ידיים יחד", "rec": "רושמים את המשקל בצד אחד של המוט, בלי המוט. מתחת מוצג הסך הכל."}, "incline_db": {"name": "לחיצת דאמבלים בשיפוע", "en": "Incline Dumbbell Press", "target": "חזה עליון", "kind": "main", "how": ["ספה בשיפוע של 30°. יושבים עם הדאמבלים על הירכיים ונשכבים איתם לאחור.", "מורידים לאט עד מתיחה בחזה, מרפקים מעט מתחת לקו הכתפיים.", "דוחפים למעלה ומעט פנימה, בלי להקיש את הדאמבלים."], "alt": "תפוס? לחיצת חזה בשיפוע בסמית', או מכונת לחיצה בשיפוע.", "video": "awEEyL5zGvU", "u": {"lab": "ק\"ג לדאמבל", "inc": 2, "em": 2, "txt": "2–2.5 ק\"ג לכל דאמבל", "rec": "רושמים משקל של דאמבל אחד."}, "side": "שתי ידיים יחד", "rec": "רושמים משקל של דאמבל אחד."}, "smith_incline": {"name": "לחיצת חזה בשיפוע בסמית'", "en": "Smith Machine Incline Press", "target": "חזה עליון", "kind": "heavy", "how": ["ספה בשיפוע 30° מתחת לסמית', המוט יורד לחזה העליון.", "משחררים את המוט בסיבוב פרקי הידיים. מורידים לאט לחזה העליון.", "דוחפים למעלה בלי לנעול מרפקים בחוזקה. בסוף נועלים את המוט בסיבוב חזרה."], "alt": "תפוס? לחיצת דאמבלים בשיפוע.", "video": "obiun9YWitM", "u": {"lab": "ק\"ג לצד", "inc": 2.5, "em": 2, "txt": "2.5 ק\"ג לכל צד", "rec": "רושמים את המשקל בצד אחד של המוט, בלי המוט."}, "side": "שתי ידיים יחד", "rec": "רושמים את המשקל בצד אחד של המוט, בלי המוט."}, "flat_db": {"name": "לחיצת חזה עם דאמבלים", "en": "Flat Dumbbell Press", "target": "חזה", "kind": "main", "how": ["ספה שטוחה. מורידים את הדאמבלים לאט לצדי החזה עד מתיחה.", "מרפקים בזווית של כ-45° מהגוף. דוחפים למעלה ומעט פנימה."], "alt": "תפוס? מכונת לחיצת חזה.", "video": "omGiL5h2R_I", "u": {"lab": "ק\"ג לדאמבל", "inc": 2, "em": 2, "txt": "2–2.5 ק\"ג לכל דאמבל", "rec": "רושמים משקל של דאמבל אחד."}, "side": "שתי ידיים יחד", "rec": "רושמים משקל של דאמבל אחד."}, "chest_press_m": {"name": "מכונת לחיצת חזה", "en": "Machine Chest Press", "target": "חזה", "kind": "main", "how": ["מכוונים את המושב כך שהידיות בגובה אמצע החזה.", "גב צמוד למשענת, שכמות לאחור. דוחפים קדימה ומחזירים לאט עד מתיחה בחזה."], "alt": "תפוסה? לחיצת חזה עם דאמבלים על ספה שטוחה.", "video": "Nv7TPc6btPk", "u": {"lab": "ק\"ג במכונה", "inc": 5, "em": 2, "txt": "דרגה אחת (כ-5 ק\"ג)", "rec": "רושמים את המשקל שעל המכונה."}, "side": "שתי ידיים יחד", "rec": "רושמים את המשקל שעל המכונה."}, "incline_fly": {"name": "פרפר דאמבלים בשיפוע", "en": "Incline Dumbbell Fly", "target": "חזה (מתיחה)", "kind": "iso", "how": ["ספה בשיפוע 30°, דאמבלים מעל החזה, כפות ידיים זו מול זו, מרפקים קצת כפופים.", "פותחים לצדדים לאט עד מתיחה עמוקה בחזה, ומחזירים בתנועה של חיבוק."], "alt": "תפוס? מכונת פרפר (פק דק) או פרפר בכבלים.", "video": "cLNgz0T1kEw", "u": {"lab": "ק\"ג לדאמבל", "inc": 2, "em": 2, "txt": "2–2.5 ק\"ג לכל דאמבל", "rec": "רושמים משקל של דאמבל אחד."}, "side": "שתי ידיים יחד", "rec": "רושמים משקל של דאמבל אחד."}, "pulldown": {"name": "משיכה לחזה בפולי עליון", "en": "Lat Pulldown", "target": "גב רחב", "kind": "main", "how": ["אחיזה רחבה מעט מהכתפיים, הברכיים נעולות מתחת לכרית.", "מושכים את המוט לחזה העליון ומובילים עם המרפקים כלפי מטה. גוף נוטה מעט לאחור.", "מחזירים לאט עד ידיים ישרות ומתיחה בגב."], "alt": "תפוס? עליות מתח (אם צריך, עם גומייה או במכונת עזר).", "video": "CAwf7n6Luuc", "u": {"lab": "ק\"ג במכונה", "inc": 5, "em": 2, "txt": "דרגה אחת (כ-5 ק\"ג)", "rec": "רושמים את המשקל שעל המכונה."}, "side": "שתי ידיים יחד", "rec": "רושמים את המשקל שעל המכונה."}, "neutral_pulldown": {"name": "משיכה בפולי עליון באחיזה צרה ניטרלית", "en": "Close Neutral-Grip Pulldown", "target": "גב רחב", "kind": "main", "how": ["מחברים ידית V או ידית מקבילה. כפות ידיים זו מול זו.", "מושכים לחזה העליון, מרפקים צמודים לגוף, ומחזירים לאט עד מתיחה מלאה."], "alt": "תפוס? משיכה לחזה עם מוט רגיל, או עליות מתח באחיזה ניטרלית.", "video": "lmmShS3KLB4", "u": {"lab": "ק\"ג במכונה", "inc": 5, "em": 2, "txt": "דרגה אחת (כ-5 ק\"ג)", "rec": "רושמים את המשקל שעל המכונה."}, "side": "שתי ידיים יחד", "rec": "רושמים את המשקל שעל המכונה."}, "pullup_w": {"name": "עליות מתח", "en": "Pull-Up", "target": "גב רחב, יד קדמית", "kind": "heavy", "how": ["מתחילים מתלייה עם ידיים ישרות, אחיזה קצת רחבה מהכתפיים.", "מושכים עד שהסנטר מעל המוט, מובילים עם המרפקים כלפי מטה. יורדים לאט, 2–3 שניות.", "בלי חגורה: עושים עם משקל הגוף. כשמגיעים לקצה העליון בכל הסטים, מחזיקים דאמבל קטן בין כפות הרגליים.", "אם הקמיצה מגיבה: רצועות הרמה."], "alt": "קשה מדי או תפוס? משיכה לחזה בפולי עליון, 8–10 חזרות.", "video": "QZue7F_Zk3A", "u": {"lab": "ק\"ג תוספת", "inc": 2.5, "em": 1, "zero": 1, "txt": "2.5 ק\"ג", "rec": "רושמים משקל שמוסיפים לגוף. בלי תוספת רושמים 0."}, "side": "שתי ידיים יחד", "rec": "רושמים משקל שמוסיפים לגוף. בלי תוספת רושמים 0."}, "cable_row": {"name": "חתירה בכבל בישיבה", "en": "Seated Cable Row", "target": "גב אמצעי", "kind": "main", "how": ["ידית V, רגליים על המדרך, ברכיים מעט כפופות, גב ישר.", "מושכים לבטן ומקרבים שכמות. מחזירים לאט ונותנים לגב להימתח קדימה."], "alt": "תפוס? מכונת חתירה, או חתירה בדאמבל ביד אחת על ספה.", "video": "cAeBmvpt31A", "u": {"lab": "ק\"ג במכונה", "inc": 5, "em": 2, "txt": "דרגה אחת (כ-5 ק\"ג)", "rec": "רושמים את המשקל שעל המכונה."}, "side": "שתי ידיים יחד", "rec": "רושמים את המשקל שעל המכונה."}, "sa_cable_row": {"name": "חתירה בכבל ביד אחת", "en": "Single-Arm Cable Row", "target": "גב רחב ואמצעי", "kind": "iso", "how": ["כבל בגובה החזה, ידית אחת. עומדים או יושבים מול המכונה.", "מושכים את המרפק לאחור לכיוון הירך, ומחזירים לאט עד מתיחה. יד אחת ואז השנייה."], "alt": "תפוס? חתירה בדאמבל ביד אחת על ספה.", "video": "NwyhyKyFgf4", "u": {"lab": "ק\"ג במכונה", "inc": 2.5, "inc2": [20, 5], "em": 1, "txt": "דרגה אחת", "rec": "רושמים את המשקל שעל המכונה."}, "side": "יד אחת בכל פעם", "rec": "רושמים את המשקל שעל המכונה. חזרות של יד אחת: כל החזרות ביד ימין ואז ביד שמאל, בלי מנוחה ביניהן."}, "cs_row": {"name": "חתירה במכונה עם תמיכת חזה", "en": "Chest-Supported Machine Row", "target": "גב אמצעי, כתף אחורית", "kind": "main", "how": ["החזה נשען על הכרית, אוחזים בידיות.", "מושכים את המרפקים לאחור ומקרבים שכמות, עוצרים שנייה, ומחזירים לאט."], "alt": "תפוסה? חתירת T-bar, או חתירה בכבל בישיבה.", "video": "Mlr-Lx-10HQ", "u": {"lab": "ק\"ג במכונה", "inc": 5, "em": 2, "txt": "דרגה אחת (כ-5 ק\"ג)", "rec": "רושמים את המשקל שעל המכונה."}, "side": "שתי ידיים יחד", "rec": "רושמים את המשקל שעל המכונה."}, "tbar": {"name": "חתירת T-bar", "en": "T-Bar Row", "target": "גב אמצעי ועבה", "kind": "heavy", "how": ["עומדים מעל המוט, ברכיים כפופות, גב ישר בזווית של כ-45°.", "מושכים את הידית לבטן העליונה ומקרבים שכמות. מורידים לאט עד ידיים ישרות."], "alt": "תפוס? מכונת חתירה עם תמיכת חזה.", "video": "Mlr-Lx-10HQ", "u": {"lab": "ק\"ג פלטות", "inc": 5, "em": 2, "txt": "5 ק\"ג", "rec": "רושמים את סך הפלטות שעל המכונה."}, "side": "שתי ידיים יחד", "rec": "רושמים את סך הפלטות שעל המכונה."}, "shoulder_db": {"name": "לחיצת כתפיים עם דאמבלים בישיבה", "en": "Seated DB Shoulder Press", "target": "כתף קדמית ואמצעית", "kind": "main", "how": ["ספה כמעט זקופה (80°–90°). דאמבלים בגובה האוזניים, כפות ידיים קדימה.", "דוחפים למעלה עד כמעט ישר, ומורידים לאט עד גובה האוזניים."], "alt": "תפוס? מכונת לחיצת כתפיים, או לחיצה בסמית' בישיבה.", "video": "WKEl69bIGus", "u": {"lab": "ק\"ג לדאמבל", "inc": 2, "em": 2, "txt": "2–2.5 ק\"ג לכל דאמבל", "rec": "רושמים משקל של דאמבל אחד."}, "side": "שתי ידיים יחד", "rec": "רושמים משקל של דאמבל אחד."}, "shoulder_m": {"name": "מכונת לחיצת כתפיים", "en": "Machine Shoulder Press", "target": "כתף קדמית ואמצעית", "kind": "main", "how": ["מכוונים מושב כך שהידיות בגובה הכתפיים.", "דוחפים למעלה בלי לקשת את הגב, ומורידים לאט."], "alt": "תפוסה? לחיצת כתפיים עם דאמבלים בישיבה.", "video": "Anu8s_nkNpM", "u": {"lab": "ק\"ג במכונה", "inc": 5, "em": 2, "txt": "דרגה אחת (כ-5 ק\"ג)", "rec": "רושמים את המשקל שעל המכונה."}, "side": "שתי ידיים יחד", "rec": "רושמים את המשקל שעל המכונה."}, "lateral_cable": {"name": "הרחקה לצד בכבל", "en": "Cable Lateral Raise", "target": "כתף אמצעית (רוחב)", "kind": "iso", "how": ["כבל בגובה הנמוך ביותר, ידית אחת. עומדים בצד, היד הרחוקה מהמכונה אוחזת בידית.", "מרימים לצד עד גובה הכתף, מרפק קצת כפוף, ומורידים לאט.", "סט אחד = כל החזרות ביד ימין ואז כל החזרות ביד שמאל, בלי מנוחה ביניהן."], "alt": "תפוס? הרחקה לצדדים עם דאמבלים, או מכונת הרחקה.", "video": "qghfvzcoS2I", "u": {"lab": "ק\"ג במכונה", "inc": 2.5, "inc2": [20, 5], "em": 1, "txt": "דרגה אחת", "rec": "רושמים את המשקל שעל המכונה."}, "side": "יד אחת בכל פעם", "rec": "רושמים את המשקל שעל המכונה. חזרות של יד אחת: כל החזרות ביד ימין ואז ביד שמאל, בלי מנוחה ביניהן."}, "reverse_pec": {"name": "פרפר הפוך במכונה", "en": "Reverse Pec Deck", "target": "כתף אחורית", "kind": "iso", "how": ["יושבים עם הפנים אל המכונה, החזה צמוד לכרית, הידיות בגובה הכתפיים.", "פותחים ידיים לאחור בקשת רחבה, מרפקים קצת כפופים. עוצרים שנייה ומחזירים לאט."], "alt": "תפוסה? משיכת פנים בכבל עם חבל, או הרחקה לאחור עם דאמבלים בכיפוף.", "video": "Y7ZKBP5bMwg", "u": {"lab": "ק\"ג במכונה", "inc": 2.5, "inc2": [20, 5], "em": 1, "txt": "דרגה אחת", "rec": "רושמים את המשקל שעל המכונה."}, "side": "שתי ידיים יחד", "rec": "רושמים את המשקל שעל המכונה."}, "face_pull": {"name": "משיכת פנים בכבל", "en": "Cable Face Pull", "target": "כתף אחורית, טרפזים אמצעיים", "kind": "iso", "how": ["כבל בגובה הפנים עם חבל. אוחזים ומתרחקים צעד.", "מושכים את החבל לכיוון המצח ופותחים ידיים לצדדים. עוצרים שנייה ומחזירים לאט."], "alt": "תפוס? פרפר הפוך במכונה.", "video": "4CXhdbWOdzQ", "u": {"lab": "ק\"ג במכונה", "inc": 2.5, "inc2": [20, 5], "em": 1, "txt": "דרגה אחת", "rec": "רושמים את המשקל שעל המכונה."}, "side": "שתי ידיים יחד", "rec": "רושמים את המשקל שעל המכונה."}, "pushdown": {"name": "פשיטת מרפקים בכבל עם חבל", "en": "Rope Triceps Pushdown", "target": "יד אחורית", "kind": "iso", "how": ["כבל בגובה הגבוה, חבל. מרפקים צמודים לגוף.", "דוחפים למטה עד יד ישרה ופותחים את החבל בסוף. מחזירים לאט עד זווית של 90° במרפק."], "alt": "תפוס? פשיטה מעל הראש עם דאמבל אחד בשתי ידיים.", "video": "d-ySLTHUgQA", "u": {"lab": "ק\"ג במכונה", "inc": 2.5, "inc2": [20, 5], "em": 1, "txt": "דרגה אחת", "rec": "רושמים את המשקל שעל המכונה."}, "side": "שתי ידיים יחד", "rec": "רושמים את המשקל שעל המכונה."}, "oh_cable": {"name": "פשיטת מרפקים מעל הראש בכבל", "en": "Overhead Cable Triceps Extension", "target": "יד אחורית (הראש הארוך)", "kind": "iso", "how": ["כבל נמוך עם חבל. מסתובבים עם הגב למכונה, החבל מאחורי הראש.", "מיישרים את הידיים קדימה ולמעלה, מרפקים נשארים במקום. מחזירים לאט עד מתיחה."], "alt": "תפוס? פשיטה מעל הראש עם דאמבל אחד בשתי ידיים, בישיבה.", "video": "mRozZKkGIfg", "u": {"lab": "ק\"ג במכונה", "inc": 2.5, "inc2": [20, 5], "em": 1, "txt": "דרגה אחת", "rec": "רושמים את המשקל שעל המכונה."}, "side": "שתי ידיים יחד", "rec": "רושמים את המשקל שעל המכונה."}, "cable_curl": {"name": "כפיפת מרפקים בכבל", "en": "Cable Curl", "target": "יד קדמית", "kind": "iso", "how": ["כבל נמוך עם מוט קצר או מוט EZ. מרפקים צמודים לגוף.", "מכופפים עד הכתפיים, ומורידים לאט עד יד ישרה."], "alt": "תפוס? כפיפת מרפקים עם דאמבלים בעמידה.", "video": "C68nhss07U8", "u": {"lab": "ק\"ג במכונה", "inc": 2.5, "inc2": [20, 5], "em": 1, "txt": "דרגה אחת", "rec": "רושמים את המשקל שעל המכונה."}, "side": "שתי ידיים יחד", "rec": "רושמים את המשקל שעל המכונה."}, "preacher": {"name": "כפיפת מרפקים במכונת פריצ'ר", "en": "Machine Preacher Curl", "target": "יד קדמית", "kind": "iso", "how": ["בית השחי צמוד לראש הכרית, הזרועות מונחות עליה.", "מכופפים עד למעלה, ומורידים לאט עד כמעט ישר."], "alt": "תפוסה? כפיפת מרפקים בשיפוע עם דאמבלים.", "video": "g7hiWfUH6i8", "u": {"lab": "ק\"ג במכונה", "inc": 2.5, "inc2": [20, 5], "em": 1, "txt": "דרגה אחת", "rec": "רושמים את המשקל שעל המכונה."}, "side": "שתי ידיים יחד", "rec": "רושמים את המשקל שעל המכונה."}, "incline_curl": {"name": "כפיפת מרפקים בשיפוע עם דאמבלים", "en": "Incline DB Curl", "target": "יד קדמית (מתיחה)", "kind": "iso", "how": ["ספה בשיפוע 45°, הידיים תלויות מאחורי הגוף.", "מכופפים בלי להזיז את המרפקים קדימה, ומורידים לאט עד יד ישרה."], "alt": "תפוס? כפיפת מרפקים בכבל.", "video": "5uAAU3sUURA", "u": {"lab": "ק\"ג לדאמבל", "inc": 2, "em": 2, "txt": "2–2.5 ק\"ג לכל דאמבל", "rec": "רושמים משקל של דאמבל אחד."}, "side": "שתי ידיים יחד", "rec": "רושמים משקל של דאמבל אחד."}, "hack": {"name": "האק סקוואט", "en": "Hack Squat", "target": "ירך קדמית, ישבן", "kind": "heavy", "how": ["גב והכתפיים צמודים לכריות, כפות רגליים באמצע הפלטה ברוחב הכתפיים.", "יורדים לאט (2–3 שניות) עמוק ככל שהגב התחתון נשאר צמוד.", "דוחפים דרך כל כף הרגל, בלי לנעול ברכיים למעלה."], "alt": "תפוס? לחיצת רגליים (כפות רגליים באמצע הפלטה), או סקוואט בסמית'.", "video": "-lAnEGH2blE", "u": {"lab": "ק\"ג לצד", "inc": 5, "em": 2, "txt": "5 ק\"ג לכל צד", "rec": "רושמים את הפלטות בצד אחד של המכונה."}, "side": "שתי רגליים יחד", "rec": "רושמים את הפלטות בצד אחד של המכונה. שתי הרגליים יחד, לא כל רגל בנפרד."}, "squat": {"name": "סקוואט עם מוט", "en": "Barbell Back Squat", "target": "ירך קדמית, ישבן", "kind": "heavy", "how": ["המוט על הטרפזים העליונים, רגליים ברוחב הכתפיים, אצבעות מעט החוצה.", "יורדים לאט עד שהירך מקבילה לרצפה או מעט מתחת, גב ישר, ברכיים בכיוון האצבעות.", "דוחפים חזק למעלה. תמיד בתוך מתקן עם תפסי ביטחון."], "alt": "תפוס? האק סקוואט, או סקוואט בסמית'.", "video": "QLbMsabhBqY", "u": {"lab": "ק\"ג לצד", "inc": 5, "em": 2, "txt": "5 ק\"ג לכל צד", "bar": 20, "rec": "רושמים את המשקל בצד אחד של המוט, בלי המוט. מתחת מוצג הסך הכל."}, "side": "שתי רגליים יחד", "rec": "רושמים את המשקל בצד אחד של המוט, בלי המוט. מתחת מוצג הסך הכל. שתי הרגליים יחד, לא כל רגל בנפרד."}, "leg_press": {"name": "לחיצת רגליים", "en": "Leg Press", "target": "ירך קדמית, ישבן", "kind": "main", "how": ["כפות רגליים באמצע הפלטה ברוחב הכתפיים.", "יורדים לאט ועמוק ככל שהגב התחתון נשאר צמוד למשענת.", "דוחפים בלי לנעול ברכיים."], "alt": "תפוסה? האק סקוואט.", "video": "q4W4_VJbKW0", "u": {"lab": "ק\"ג לצד", "inc": 5, "em": 2, "txt": "5 ק\"ג לכל צד", "rec": "רושמים את הפלטות בצד אחד של המכונה."}, "side": "שתי רגליים יחד", "rec": "רושמים את הפלטות בצד אחד של המכונה. שתי הרגליים יחד, לא כל רגל בנפרד."}, "leg_press_glute": {"name": "לחיצת רגליים עם רגליים גבוהות ורחבות", "en": "Leg Press (High & Wide Feet)", "target": "ישבן, ירך אחורית", "kind": "main", "how": ["כפות רגליים גבוה ורחב על הפלטה, אצבעות מעט החוצה.", "יורדים לאט ועמוק ככל שהישבן נשאר צמוד למושב. דוחפים דרך העקבים."], "alt": "תפוסה? האק סקוואט עם רגליים גבוהות על הפלטה.", "video": "q4W4_VJbKW0", "u": {"lab": "ק\"ג לצד", "inc": 5, "em": 2, "txt": "5 ק\"ג לכל צד", "rec": "רושמים את הפלטות בצד אחד של המכונה."}, "side": "שתי רגליים יחד", "rec": "רושמים את הפלטות בצד אחד של המכונה. שתי הרגליים יחד, לא כל רגל בנפרד."}, "leg_ext": {"name": "פשיטת ברכיים במכונה", "en": "Leg Extension", "target": "ירך קדמית", "kind": "iso", "how": ["שתי רגליים יחד. הברך מול הציר של המכונה, הכרית על הקרסול.", "מיישרים עד הסוף, עוצרים שנייה למעלה, ומורידים לאט ב-3 שניות."], "alt": "תפוסה? סקוואט בולגרי עם דאמבלים, 2 סטים לכל רגל.", "video": "MXvSzXEBOTI", "u": {"lab": "ק\"ג במכונה", "inc": 5, "em": 2, "txt": "דרגה אחת (כ-5 ק\"ג)", "rec": "רושמים את המשקל שעל המכונה."}, "side": "שתי רגליים יחד", "rec": "רושמים את המשקל שעל המכונה. שתי הרגליים יחד, לא כל רגל בנפרד."}, "seated_curl": {"name": "כפיפת ברכיים בישיבה", "en": "Seated Leg Curl", "target": "ירך אחורית", "kind": "iso", "how": ["שתי רגליים יחד. הברך מול הציר, הכרית מעל הברכיים נעולה, הכרית התחתונה מאחורי הקרסול.", "מכופפים עד הסוף, עוצרים שנייה, ומחזירים לאט עד רגל ישרה."], "alt": "תפוסה? כפיפת ברכיים בשכיבה.", "video": "Z5pRnXaCjpM", "u": {"lab": "ק\"ג במכונה", "inc": 5, "em": 2, "txt": "דרגה אחת (כ-5 ק\"ג)", "rec": "רושמים את המשקל שעל המכונה."}, "side": "שתי רגליים יחד", "rec": "רושמים את המשקל שעל המכונה. שתי הרגליים יחד, לא כל רגל בנפרד."}, "lying_curl": {"name": "כפיפת ברכיים בשכיבה", "en": "Lying Leg Curl", "target": "ירך אחורית", "kind": "iso", "how": ["שתי רגליים יחד. שוכבים על הבטן, הכרית מעל העקבים.", "מכופפים עד הישבן, האגן צמוד לספה, ומחזירים לאט."], "alt": "תפוסה? כפיפת ברכיים בישיבה.", "video": "kLJlqfn_bDM", "u": {"lab": "ק\"ג במכונה", "inc": 5, "em": 2, "txt": "דרגה אחת (כ-5 ק\"ג)", "rec": "רושמים את המשקל שעל המכונה."}, "side": "שתי רגליים יחד", "rec": "רושמים את המשקל שעל המכונה. שתי הרגליים יחד, לא כל רגל בנפרד."}, "rdl": {"name": "דדליפט רומני במוט", "en": "Barbell Romanian Deadlift", "target": "ירך אחורית, ישבן", "kind": "heavy", "how": ["מחזיקים את המוט מול הירכיים, רגליים ברוחב האגן, ברכיים קצת כפופות.", "דוחפים את הישבן אחורה, המוט מחליק צמוד לרגליים. יורדים 3 שניות עד מתיחה חזקה בירך האחורית.", "הגב ישר כל הזמן. עולים בדחיפת האגן קדימה. רצועות הרמה אם האחיזה נגמרת."], "alt": "תפוס? דדליפט רומני עם דאמבלים, או בסמית'.", "video": "xgusDooVfKU", "u": {"lab": "ק\"ג לצד", "inc": 5, "em": 2, "txt": "5 ק\"ג לכל צד", "bar": 20, "rec": "רושמים את המשקל בצד אחד של המוט, בלי המוט. מתחת מוצג הסך הכל."}, "side": "שתי רגליים יחד", "rec": "רושמים את המשקל בצד אחד של המוט, בלי המוט. מתחת מוצג הסך הכל. שתי הרגליים יחד, לא כל רגל בנפרד."}, "db_rdl": {"name": "דדליפט רומני עם דאמבלים", "en": "Dumbbell Romanian Deadlift", "target": "ירך אחורית, ישבן", "kind": "main", "how": ["דאמבל בכל יד מול הירכיים, ברכיים קצת כפופות.", "דוחפים את הישבן אחורה עד מתיחה חזקה בירך האחורית, גב ישר. עולים בדחיפת האגן."], "alt": "אין דאמבלים כבדים מספיק? דדליפט רומני במוט.", "video": "xgusDooVfKU", "u": {"lab": "ק\"ג לדאמבל", "inc": 2, "em": 2, "txt": "2–2.5 ק\"ג לכל דאמבל", "rec": "רושמים משקל של דאמבל אחד."}, "side": "שתי רגליים יחד", "rec": "רושמים משקל של דאמבל אחד. שתי הרגליים יחד, לא כל רגל בנפרד."}, "back_ext": {"name": "פשיטת גב ב-45° (דגש על ישבן)", "en": "45° Back Extension", "target": "ישבן, ירך אחורית", "kind": "iso", "how": ["הכרית מתחת לעצם האגן, העקבים תחת הכריות, כפות רגליים מעט פתוחות.", "גב מעט מעוגל (סנטר לחזה) כדי שהעבודה תהיה בישבן. יורדים עד מתיחה ועולים בכיווץ ישבן עד קו ישר.", "קל מדי? מחבקים פלטה לחזה."], "alt": "תפוס? מכונת הרחקת ירכיים, או לחיצת רגליים עם רגליים גבוהות.", "video": "7Z-FQ_yA7uM", "u": {"lab": "ק\"ג תוספת", "inc": 2.5, "em": 1, "zero": 1, "txt": "2.5 ק\"ג", "rec": "רושמים משקל שמוסיפים לגוף. בלי תוספת רושמים 0."}, "side": null, "rec": "רושמים משקל שמוסיפים לגוף. בלי תוספת רושמים 0."}, "calf_stand": {"name": "עליות תאומים בעמידה", "en": "Standing Calf Raise", "target": "שוקיים", "kind": "iso", "how": ["קצות כפות הרגליים על המדרגה, העקבים באוויר.", "מורידים עקבים למתיחה ועוצרים 2 שניות, ועולים הכי גבוה שאפשר."], "alt": "תפוסה? עליות תאומים במכונת לחיצת רגליים.", "video": "ucy86plaufg", "u": {"lab": "ק\"ג במכונה", "inc": 5, "em": 2, "txt": "דרגה אחת (כ-5 ק\"ג)", "rec": "רושמים את המשקל שעל המכונה."}, "side": "שתי רגליים יחד", "rec": "רושמים את המשקל שעל המכונה. שתי הרגליים יחד, לא כל רגל בנפרד."}, "seated_calf": {"name": "עליות תאומים בישיבה", "en": "Seated Calf Raise", "target": "שוקיים", "kind": "iso", "how": ["הכרית על הירכיים מעל הברכיים, קצות כפות הרגליים על המדרגה.", "מורידים עקבים למתיחה ועוצרים 2 שניות, ועולים הכי גבוה שאפשר."], "alt": "תפוסה? עליות תאומים בעמידה.", "video": "QCfQyNXEzS8", "u": {"lab": "ק\"ג פלטות", "inc": 5, "em": 2, "txt": "5 ק\"ג", "rec": "רושמים את סך הפלטות שעל המכונה."}, "side": "שתי רגליים יחד", "rec": "רושמים את סך הפלטות שעל המכונה. שתי הרגליים יחד, לא כל רגל בנפרד."}, "hanging": {"name": "הרמת רגליים בתלייה", "en": "Hanging Leg Raise", "target": "בטן", "kind": "iso", "how": ["תלויים על מוט או ברצועות, הגוף רגוע ולא מתנדנד.", "מרימים ברכיים (או רגליים ישרות) ומגלגלים את האגן למעלה. יורדים לאט."], "alt": "קשה לאחיזה או לקמיצה? הרמת ברכיים במתקן מקבילים עם משענת לגב.", "video": "oei1GdP9aoY", "u": {"lab": null, "inc": 0, "em": 1, "txt": "", "rec": "רושמים רק חזרות."}, "side": null, "rec": "רושמים רק חזרות."}, "shrug": {"name": "משיכת כתפיים עם דאמבלים", "en": "DB Shrug", "target": "טרפזים", "kind": "iso", "how": ["דאמבל כבד בכל יד לצד הגוף.", "מרימים כתפיים ישר למעלה לכיוון האוזניים, עוצרים 2 שניות, ומורידים לאט. בלי לגלגל.", "רצועות הרמה אם האחיזה נגמרת לפני הטרפזים."], "alt": "אין דאמבלים כבדים פנויים? משיכת כתפיים במוט או בסמית'.", "video": "xiLT85G_GuU", "u": {"lab": "ק\"ג לדאמבל", "inc": 2, "em": 2, "txt": "2–2.5 ק\"ג לכל דאמבל", "rec": "רושמים משקל של דאמבל אחד."}, "side": "שתי ידיים יחד", "rec": "רושמים משקל של דאמבל אחד."}, "h_lateral": {"name": "הרחקה לצדדים עם דאמבלים", "en": "DB Lateral Raise", "target": "כתף אמצעית", "kind": "iso", "how": ["דאמבל 8 ק\"ג בכל יד. מרימים לצדדים עד גובה הכתפיים, מרפקים קצת כפופים.", "בלי נדנוד, מורידים לאט."], "alt": null, "video": "ssAo_xwFt5c", "u": {"lab": "ק\"ג לדאמבל", "inc": 2, "em": 2, "txt": "2–2.5 ק\"ג לכל דאמבל", "rec": "רושמים משקל של דאמבל אחד."}, "side": "שתי ידיים יחד", "rec": "רושמים משקל של דאמבל אחד."}, "h_knee": {"name": "הרמת ברכיים ברצועות AB", "en": "Hanging Knee Raise", "target": "בטן", "kind": "iso", "how": ["תלויים ברצועות על המתח, מרימים ברכיים לחזה ומגלגלים את האגן.", "מורידים לאט בלי נדנוד."], "alt": null, "video": "BzDldaJLDsk", "u": {"lab": null, "inc": 0, "em": 1, "txt": "", "rec": "רושמים רק חזרות."}, "side": null, "rec": "רושמים רק חזרות."}, "h_hammer": {"name": "כפיפות פטיש", "en": "Hammer Curl", "target": "יד קדמית + אמה", "kind": "iso", "how": ["דאמבל 12.5 ק\"ג. כפות ידיים זו מול זו, מרפקים צמודים. מרימים לכתף ומורידים לאט."], "alt": null, "video": "CFBZ4jN1CMI", "u": {"lab": "ק\"ג לדאמבל", "inc": 2, "em": 2, "txt": "2–2.5 ק\"ג לכל דאמבל", "rec": "רושמים משקל של דאמבל אחד."}, "side": "שתי ידיים יחד", "rec": "רושמים משקל של דאמבל אחד."}, "h_rear": {"name": "הרחקה לאחור בכיפוף", "en": "Bent-Over Rear Delt Raise", "target": "כתף אחורית", "kind": "iso", "how": ["דאמבל 5 ק\"ג. יושבים על קצה הספה ומתכופפים עד שהחזה קרוב לירכיים.", "פותחים ידיים לצדדים, מרפקים קצת כפופים. עוצרים שנייה ומורידים לאט."], "alt": null, "video": "GyhFsjrn7dw", "u": {"lab": "ק\"ג לדאמבל", "inc": 2, "em": 2, "txt": "2–2.5 ק\"ג לכל דאמבל", "rec": "רושמים משקל של דאמבל אחד."}, "side": "שתי ידיים יחד", "rec": "רושמים משקל של דאמבל אחד."}, "h_pullup": {"name": "מתח במהלך היום", "en": "Pull-Ups (spread through the day)", "target": "גב רחב + יד קדמית", "kind": "iso", "how": ["סט אחד כל שעה–שעתיים במהלך יום העבודה מהבית.", "כל סט בערך חצי מהמקסימום שלך (מקסימום 12 = 5–6 חזרות). אף פעם לא עד כשל."], "alt": null, "video": "QZue7F_Zk3A", "u": {"lab": null, "inc": 0, "em": 1, "txt": "", "rec": "רושמים רק חזרות."}, "side": "שתי ידיים יחד", "rec": "רושמים רק חזרות."}, "h_pushup": {"name": "שכיבות סמיכה במהלך היום", "en": "Push-Ups (spread through the day)", "target": "חזה + יד אחורית", "kind": "iso", "how": ["אפשר יחד עם סט המתח. ידיים קצת רחבות מהכתפיים, גוף ישר, חזה כמעט לרצפה.", "כל סט חצי מהמקסימום. לא עד כשל."], "alt": null, "video": "i9sTjhN4Z3M", "u": {"lab": null, "inc": 0, "em": 1, "txt": "", "rec": "רושמים רק חזרות."}, "side": "שתי ידיים יחד", "rec": "רושמים רק חזרות."}, "incline_bar": {"name": "לחיצת חזה בשיפוע במוט", "en": "Incline Barbell Bench Press", "target": "חזה עליון", "kind": "main", "video": "https://www.youtube.com/results?search_query=incline+barbell+bench+press+proper+form", "how": ["ספה בשיפוע של 30 מעלות בתוך מתקן עם תפסי ביטחון.", "אחיזה קצת רחבה מהכתפיים. מורידים לאט לחזה העליון, מרפקים בזווית של כ-45 מעלות מהגוף.", "נוגעים קלות בחזה ודוחפים למעלה."], "alt": "תפוס? לחיצה בשיפוע עם דאמבלים, או בסמית'.", "u": {"lab": "ק\"ג לצד", "inc": 2.5, "em": 2, "txt": "2.5 ק\"ג לכל צד", "bar": 20, "rec": "רושמים את המשקל בצד אחד של המוט, בלי המוט. מתחת מוצג הסך הכל."}, "side": "שתי ידיים יחד", "rec": "רושמים את המשקל בצד אחד של המוט, בלי המוט. מתחת מוצג הסך הכל."}, "ab_machine": {"name": "מכונת כפיפת בטן", "en": "Ab Crunch Machine", "target": "בטן", "kind": "iso", "video": "https://www.youtube.com/results?search_query=ab+crunch+machine+how+to", "how": ["מכוונים מושב כך שהציר של המכונה בגובה הבטן. רגליים נעולות.", "מקרבים את הצלעות לאגן בעזרת הבטן, לא מושכים בידיים. עוצרים שנייה ומחזירים לאט."], "alt": "תפוסה? גלגל בטן מהברכיים.", "u": {"lab": "ק\"ג במכונה", "inc": 5, "em": 2, "txt": "דרגה אחת (כ-5 ק\"ג)", "rec": "רושמים את המשקל שעל המכונה."}, "side": null, "rec": "רושמים את המשקל שעל המכונה."}, "captain": {"name": "הרמת רגליים במתקן מקבילים", "en": "Captain's Chair Leg Raise", "target": "בטן תחתונה", "kind": "iso", "video": "https://www.youtube.com/results?search_query=captain's+chair+leg+raise", "how": ["הגב צמוד למשענת, האמות על הכריות, הרגליים תלויות.", "מרימים ברכיים לחזה ומגלגלים את האגן קדימה. מורידים לאט, בלי נדנוד.", "כשמגיעים ל-15 בקלות: רגליים ישרות, או דאמבל קטן בין כפות הרגליים."], "alt": "תפוס? הרמת רגליים בשכיבה על ספה.", "u": {"lab": null, "inc": 0, "em": 1, "txt": "", "rec": "רושמים רק חזרות."}, "side": null, "rec": "רושמים רק חזרות."}, "ab_wheel": {"name": "גלגל בטן מהברכיים", "en": "Ab Wheel Rollout (Kneeling)", "target": "בטן", "kind": "iso", "video": "jxG-CR-To0Q", "how": ["ברכיים על מזרן, הידיים על הידיות של הגלגל מתחת לכתפיים.", "מגלגלים קדימה לאט כל עוד הגב התחתון לא שוקע, וחוזרים בכיווץ בטן."], "alt": "אין גלגל? פלאנק, 3 סטים של 40 שניות.", "u": {"lab": null, "inc": 0, "em": 1, "txt": "", "rec": "רושמים רק חזרות."}, "side": null, "rec": "רושמים רק חזרות."}, "h_calf": {"name": "עליות תאומים על רגל אחת על מדרגה", "en": "Single-Leg Calf Raise", "target": "שוקיים", "kind": "iso", "video": "KcTEGifMTDY", "how": ["קצה כף רגל אחת על מדרגה, יד על הקיר לשיווי משקל.", "מורידים עקב למתיחה, עוצרים 2 שניות, ועולים הכי גבוה שאפשר."], "alt": null, "u": {"lab": null, "inc": 0, "em": 1, "txt": "", "rec": "רושמים רק חזרות."}, "side": "רגל אחת בכל פעם", "rec": "רושמים רק חזרות. חזרות של רגל אחת: כל החזרות ברגל אחת ואז בשנייה."}, "h_oh": {"name": "פשיטת מרפקים מעל הראש עם דאמבל", "en": "Overhead DB Triceps Extension", "target": "יד אחורית", "kind": "iso", "video": "HADoxgsslvw", "how": ["יושבים, דאמבל אחד בשתי הידיים מעל הראש.", "מורידים מאחורי הראש עד מתיחה, מרפקים מצביעים קדימה, ומיישרים."], "alt": null, "u": {"lab": "ק\"ג", "inc": 2, "em": 1, "txt": "2–2.5 ק\"ג", "rec": "רושמים את משקל הדאמבל."}, "side": "שתי ידיים יחד", "rec": "רושמים את משקל הדאמבל."}, "h_pushup_m": {"name": "שכיבות סמיכה", "en": "Push-Ups", "target": "חזה + יד אחורית", "kind": "iso", "video": "i9sTjhN4Z3M", "how": ["ידיים קצת רחבות מהכתפיים, גוף ישר, חזה כמעט לרצפה.", "אפשר על המקבילים הנמוכים לטווח עמוק יותר."], "alt": null, "u": {"lab": null, "inc": 0, "em": 1, "txt": "", "rec": "רושמים רק חזרות."}, "side": "שתי ידיים יחד", "rec": "רושמים רק חזרות."}}, "T": {"A": {"name": "היפרטרופיה", "days": {"0": ["עליון A", "חזה + גב + ידיים", [{"key": "bench", "sets": 3, "reps": "6–8", "wu": 2}, {"key": "pulldown", "sets": 3, "reps": "8–10", "wu": 1}, {"key": "incline_bar", "sets": 3, "reps": "8–12", "wu": 0}, {"key": "cable_row", "sets": 4, "reps": "10–12", "wu": 0}, {"key": "lateral_cable", "sets": 4, "reps": "12–15", "wu": 0}, {"key": "pushdown", "sets": 3, "reps": "10–15", "wu": 0}, {"key": "cable_curl", "sets": 3, "reps": "10–12", "wu": 0}, {"key": "ab_machine", "sets": 3, "reps": "12–15", "wu": 0}]], "2": ["תחתון A", "ירך קדמית + ידיים", [{"key": "hack", "sets": 4, "reps": "6–10", "wu": 2}, {"key": "seated_curl", "sets": 3, "reps": "10–12", "wu": 0}, {"key": "leg_ext", "sets": 3, "reps": "12–15", "wu": 0}, {"key": "calf_stand", "sets": 4, "reps": "10–15", "wu": 0}, {"key": "reverse_pec", "sets": 3, "reps": "15–20", "wu": 0}, {"key": "incline_curl", "sets": 3, "reps": "10–12", "wu": 0}, {"key": "oh_cable", "sets": 2, "reps": "10–15", "wu": 0}, {"key": "captain", "sets": 3, "reps": "10–15", "wu": 0}]], "4": ["עליון B", "גב + כתפיים + ידיים", [{"key": "pullup_w", "sets": 3, "reps": "6–12", "wu": 1}, {"key": "shoulder_db", "sets": 3, "reps": "8–10", "wu": 1}, {"key": "cs_row", "sets": 3, "reps": "8–12", "wu": 0}, {"key": "chest_press_m", "sets": 3, "reps": "10–12", "wu": 0}, {"key": "lateral_cable", "sets": 3, "reps": "12–15", "wu": 0}, {"key": "preacher", "sets": 3, "reps": "10–12", "wu": 0}, {"key": "pushdown", "sets": 3, "reps": "10–15", "wu": 0}, {"key": "ab_wheel", "sets": 3, "reps": "8–12", "wu": 0}]], "5": ["תחתון B", "ירך אחורית + ישבן + השלמה", [{"key": "rdl", "sets": 3, "reps": "6–10", "wu": 2}, {"key": "leg_press_glute", "sets": 3, "reps": "10–12", "wu": 1}, {"key": "lying_curl", "sets": 3, "reps": "10–12", "wu": 0}, {"key": "back_ext", "sets": 3, "reps": "12–15", "wu": 0}, {"key": "seated_calf", "sets": 4, "reps": "12–15", "wu": 0}, {"key": "shrug", "sets": 3, "reps": "10–15", "wu": 0}, {"key": "lateral_cable", "sets": 3, "reps": "12–15", "wu": 0}, {"key": "incline_fly", "sets": 3, "reps": "12–15", "wu": 0}, {"key": "captain", "sets": 3, "reps": "10–15", "wu": 0}]]}}, "B": {"name": "נפח ומתיחה", "days": {"0": ["עליון A", "חזה עליון + גב + ידיים", [{"key": "smith_incline", "sets": 3, "reps": "6–10", "wu": 2}, {"key": "neutral_pulldown", "sets": 3, "reps": "8–12", "wu": 1}, {"key": "flat_db", "sets": 3, "reps": "8–12", "wu": 0}, {"key": "sa_cable_row", "sets": 4, "reps": "10–12", "wu": 0}, {"key": "lateral_cable", "sets": 4, "reps": "12–15", "wu": 0}, {"key": "oh_cable", "sets": 3, "reps": "10–15", "wu": 0}, {"key": "cable_curl", "sets": 3, "reps": "10–12", "wu": 0}, {"key": "ab_machine", "sets": 3, "reps": "12–15", "wu": 0}]], "2": ["תחתון A", "סקוואט + ידיים", [{"key": "squat", "sets": 4, "reps": "6–8", "wu": 2}, {"key": "lying_curl", "sets": 3, "reps": "10–12", "wu": 0}, {"key": "leg_ext", "sets": 3, "reps": "12–15", "wu": 0}, {"key": "calf_stand", "sets": 4, "reps": "10–15", "wu": 0}, {"key": "face_pull", "sets": 3, "reps": "15–20", "wu": 0}, {"key": "incline_curl", "sets": 3, "reps": "10–12", "wu": 0}, {"key": "pushdown", "sets": 2, "reps": "10–15", "wu": 0}, {"key": "captain", "sets": 3, "reps": "10–15", "wu": 0}]], "4": ["עליון B", "גב + כתפיים + ידיים", [{"key": "pulldown", "sets": 3, "reps": "6–10", "wu": 1}, {"key": "shoulder_m", "sets": 3, "reps": "8–12", "wu": 1}, {"key": "tbar", "sets": 3, "reps": "8–10", "wu": 0}, {"key": "incline_fly", "sets": 3, "reps": "12–15", "wu": 0}, {"key": "lateral_cable", "sets": 3, "reps": "12–15", "wu": 0}, {"key": "preacher", "sets": 3, "reps": "10–12", "wu": 0}, {"key": "pushdown", "sets": 3, "reps": "10–15", "wu": 0}, {"key": "ab_wheel", "sets": 3, "reps": "8–12", "wu": 0}]], "5": ["תחתון B", "ישבן + ירך אחורית + השלמה", [{"key": "db_rdl", "sets": 3, "reps": "8–12", "wu": 1}, {"key": "leg_press_glute", "sets": 3, "reps": "10–15", "wu": 1}, {"key": "seated_curl", "sets": 3, "reps": "10–12", "wu": 0}, {"key": "back_ext", "sets": 3, "reps": "12–15", "wu": 0}, {"key": "seated_calf", "sets": 4, "reps": "12–15", "wu": 0}, {"key": "shrug", "sets": 3, "reps": "10–15", "wu": 0}, {"key": "lateral_cable", "sets": 3, "reps": "12–15", "wu": 0}, {"key": "chest_press_m", "sets": 3, "reps": "10–12", "wu": 0}, {"key": "captain", "sets": 3, "reps": "10–15", "wu": 0}]]}}, "C": {"name": "כוח + היפרטרופיה", "days": {"0": ["עליון A", "חזה + גב (כוח) + ידיים", [{"key": "bench", "sets": 4, "reps": "5–6", "wu": 3}, {"key": "cs_row", "sets": 3, "reps": "8–10", "wu": 0}, {"key": "incline_bar", "sets": 3, "reps": "8–10", "wu": 0}, {"key": "pulldown", "sets": 3, "reps": "10–12", "wu": 0}, {"key": "lateral_cable", "sets": 4, "reps": "12–15", "wu": 0}, {"key": "pushdown", "sets": 3, "reps": "10–15", "wu": 0}, {"key": "cable_curl", "sets": 3, "reps": "8–12", "wu": 0}, {"key": "ab_machine", "sets": 3, "reps": "12–15", "wu": 0}]], "2": ["תחתון A", "האק סקוואט כבד + ידיים", [{"key": "hack", "sets": 4, "reps": "5–8", "wu": 2}, {"key": "seated_curl", "sets": 3, "reps": "8–12", "wu": 0}, {"key": "leg_ext", "sets": 3, "reps": "12–15", "wu": 0}, {"key": "calf_stand", "sets": 4, "reps": "8–12", "wu": 0}, {"key": "reverse_pec", "sets": 3, "reps": "15–20", "wu": 0}, {"key": "incline_curl", "sets": 3, "reps": "8–12", "wu": 0}, {"key": "oh_cable", "sets": 2, "reps": "10–15", "wu": 0}, {"key": "captain", "sets": 3, "reps": "10–15", "wu": 0}]], "4": ["עליון B", "מתח כבד + כתפיים + ידיים", [{"key": "pullup_w", "sets": 4, "reps": "5–8", "wu": 1}, {"key": "shoulder_db", "sets": 3, "reps": "6–8", "wu": 1}, {"key": "cable_row", "sets": 3, "reps": "10–12", "wu": 0}, {"key": "chest_press_m", "sets": 3, "reps": "8–12", "wu": 0}, {"key": "lateral_cable", "sets": 3, "reps": "12–15", "wu": 0}, {"key": "preacher", "sets": 3, "reps": "8–12", "wu": 0}, {"key": "oh_cable", "sets": 3, "reps": "10–15", "wu": 0}, {"key": "ab_wheel", "sets": 3, "reps": "8–12", "wu": 0}]], "5": ["תחתון B", "דדליפט רומני כבד + השלמה", [{"key": "rdl", "sets": 4, "reps": "5–6", "wu": 2}, {"key": "leg_press_glute", "sets": 3, "reps": "8–12", "wu": 1}, {"key": "lying_curl", "sets": 3, "reps": "8–12", "wu": 0}, {"key": "back_ext", "sets": 3, "reps": "12–15", "wu": 0}, {"key": "seated_calf", "sets": 4, "reps": "10–15", "wu": 0}, {"key": "shrug", "sets": 3, "reps": "8–12", "wu": 0}, {"key": "lateral_cable", "sets": 3, "reps": "12–15", "wu": 0}, {"key": "incline_fly", "sets": 3, "reps": "12–15", "wu": 0}, {"key": "captain", "sets": 3, "reps": "10–15", "wu": 0}]]}}}, "gymTime": {"0": "6:00–7:00", "2": "6:00–7:00", "3": "6:00–7:00 · אימון חמישי השבוע", "4": "6:00–7:00", "5": "7:00–8:15 (בשישי נפתח ב-7:00)"}, "homeMini": {"1": ["מיני-אימון בבית", "יום תל אביב · 15–20 דק'", "5:30–5:50 בבית", [{"key": "h_lateral", "sets": 3, "reps": "15–20", "wu": 0}, {"key": "h_pushup_m", "sets": 3, "reps": "10–20", "wu": 0}, {"key": "h_hammer", "sets": 3, "reps": "12–15", "wu": 0}, {"key": "h_knee", "sets": 3, "reps": "10–15", "wu": 0}]], "3": ["מיני-אימון בבית", "יום תל אביב · 15–20 דק'", "5:30–5:50 בבית", [{"key": "h_rear", "sets": 3, "reps": "15–20", "wu": 0}, {"key": "h_calf", "sets": 3, "reps": "12–20", "wu": 0}, {"key": "h_oh", "sets": 3, "reps": "12–15", "wu": 0}, {"key": "h_lateral", "sets": 3, "reps": "15–20", "wu": 0}]]}, "homeExtras": [{"key": "h_pullup", "sets": 4, "reps": "חצי מקס'", "note": null}, {"key": "h_pushup", "sets": 4, "reps": "חצי מקס'", "note": null}], "walk": {"title": "הליכה בהליכון", "sub": "בבית · 30–45 דק'", "time": "בכל שעה שנוחה", "points": ["קצב שיחה, 5.0–5.6 קמ\"ש, שיפוע 2%–6%.", "יעד יומי בכל השבוע: 8,000–10,000 צעדים."]}, "blocks": [{"n": 1, "w": [1, 8], "t": "A", "title": "בלוק 1 · יסודות", "goal": "ללמוד את המכשירים, לבנות משקלי עבודה ולהוריד שומן.", "nut": "cut"}, {"n": 0, "w": [9, 9], "t": "A", "title": "שבוע הקלה", "deload": true, "nut": "build"}, {"n": 2, "w": [10, 17], "t": "B", "title": "בלוק 2 · נפח", "goal": "יותר חזרות ומתיחה. מתחילים בנייה נקייה.", "nut": "build"}, {"n": 0, "w": [18, 18], "t": "B", "title": "שבוע הקלה", "deload": true, "nut": "build"}, {"n": 3, "w": [19, 26], "t": "C", "title": "בלוק 3 · כוח", "goal": "משקלים כבדים יותר בתרגילים הראשיים.", "nut": "build"}, {"n": 0, "w": [27, 27], "t": "C", "title": "שבוע הקלה", "deload": true, "nut": "cut"}, {"n": 4, "w": [28, 35], "t": "A", "title": "בלוק 4 · יסודות (סבב 2)", "goal": "אותם תרגילים כמו בבלוק 1, עם משקלים גבוהים יותר. חיטוב קצר.", "nut": "cut"}, {"n": 0, "w": [36, 36], "t": "A", "title": "שבוע הקלה", "deload": true, "nut": "build"}, {"n": 5, "w": [37, 44], "t": "B", "title": "בלוק 5 · נפח (סבב 2)", "goal": "לשבור את השיאים של בלוק 2. בנייה נקייה.", "nut": "build"}, {"n": 0, "w": [45, 45], "t": "B", "title": "שבוע הקלה", "deload": true, "nut": "build"}, {"n": 6, "w": [46, 51], "t": "C", "title": "בלוק 6 · כוח (סבב 2)", "goal": "לשבור את השיאים של בלוק 3.", "nut": "build"}, {"n": 0, "w": [52, 52], "t": "C", "title": "שבוע הקלה + מדידות", "deload": true, "nut": "cut"}], "nutrition": {"cut": {"label": "חיטוב מתון", "kcal": "1,850–1,950", "p": "150–165 גר'", "rate": "ירידה של 0.3–0.5 ק\"ג בשבוע", "rules": ["המשקל לא יורד שבועיים ברצף: מורידים 100–150 קק\"ל.", "יורד יותר מ-0.7 ק\"ג בשבוע: מוסיפים 150 קק\"ל.", "הכוח יורד שבועיים ברצף: מוסיפים פחמימה סביב האימון."], "range": [1850, 1950]}, "build": {"label": "בנייה נקייה", "kcal": "2,200–2,350", "p": "150–165 גר'", "rate": "עלייה של 0.1–0.2 ק\"ג בשבוע", "rules": ["עולה יותר מ-0.3 ק\"ג בשבוע: מורידים 150 קק\"ל.", "המשקל לא זז שבועיים: מוסיפים 100–150 קק\"ל.", "המותניים עלו יותר מ-1 ס\"מ בחודש: העודף גדול מדי, מורידים 150 קק\"ל."], "range": [2200, 2350]}}, "meals": [{"id": "b", "title": "🌅 ארוחת בוקר", "options": [{"name": "עוגת פאדג' חלבון (הקבועה שלך)", "tag": "בסיס", "desc": "סקופ חלבון שוקולד-נוגט, ביצה L, כפית חמאת בוטנים, כפית ממרח תמרים, 2 כפות מים. אייר פרייר 165°C, 6–7 דק'.", "kcal": 295, "p": 33, "c": 14, "f": 10}, {"name": "פאדג' חלבון + סקייר ופירות יער", "tag": "מומלץ", "desc": "העוגה הקבועה + 150 גר' סקייר/יוגורט יווני 0% + 100 גר' פירות יער קפואים. אותה ארוחה, עוד 17 גר' חלבון.", "kcal": 435, "p": 50, "c": 30, "f": 10}, {"name": "שקשוקת חלבון", "desc": "2 ביצים + 2 חלבונים ברוטב עגבניות, 100 גר' קוטג' 5% בצד, פרוסת מחמצת (50 גר').", "kcal": 435, "p": 34, "c": 32, "f": 16}, {"name": "דייסת חלבון", "desc": "40 גר' שיבולת שועל במים, אחרי בישול מערבבים סקופ חלבון, 100 גר' פירות יער וכפית חמאת בוטנים.", "kcal": 345, "p": 30, "c": 41, "f": 7}, {"name": "טוסט ביצים כפול", "tag": "ימי אימון רגליים", "desc": "2 פרוסות מחמצת, 2 ביצים + 2 חלבונים מקושקשים, 50 גר' גבינה צפתית 5%, ירקות. לצד 150 גר' סקייר.", "kcal": 575, "p": 48, "c": 56, "f": 17}]}, {"id": "l", "title": "☀️ ארוחת צהריים", "options": [{"name": "עוף + אורז + ירקות (הקבועה שלך)", "tag": "בסיס", "desc": "180–200 גר' חזה עוף (משקל נא), 3 כפות אורז מבושל, ירקות אפויים וסלט, כפית שמן זית.", "kcal": 440, "p": 50, "c": 30, "f": 10}, {"name": "דג לבן + אורז + טחינה", "desc": "250 גר' פילה אמנון/דניס (נא), 4 כפות אורז, ירקות אפויים, כף טחינה גולמית.", "kcal": 520, "p": 58, "c": 41, "f": 13}, {"name": "סלמון + בטטה", "tag": "1–2 בשבוע (אומגה 3)", "desc": "150 גר' פילה סלמון, בטטה קטנה (150 גר'), שעועית ירוקה/ברוקולי.", "kcal": 490, "p": 34, "c": 40, "f": 19}, {"name": "קציצות בקר 5% + קינואה", "desc": "180 גר' בקר טחון 5% (קציצות באייר פרייר), 4 כפות קינואה, סלט ירוק עם כפית שמן זית.", "kcal": 445, "p": 42, "c": 28, "f": 15}, {"name": "סלט עוף ועדשים", "desc": "200 גר' חזה עוף, 150 גר' עדשים ירוקות מבושלות, ירקות קצוצים, לימון וכפית שמן זית.", "kcal": 475, "p": 60, "c": 37, "f": 8}, {"name": "עוף + אורז מנה מלאה", "tag": "ימי אימון", "desc": "200 גר' חזה עוף, 150 גר' אורז מבושל (כ-6 כפות), ירקות, כפית שמן זית.", "kcal": 560, "p": 52, "c": 50, "f": 10}]}, {"id": "d", "title": "🌙 ארוחת ערב", "options": [{"name": "פיצת חלבון טונה/קוטג'", "tag": "בסיס", "desc": "בסיס טונה מסוננת (או קוטג' 5%) + ביצה, 25–30 גר' מוצרלה/פרמזן, 2 אנשובי, רוטב עגבניות בלי סוכר.", "kcal": 365, "p": 43, "c": 6, "f": 17}, {"name": "צלחת קוטג' וביצים עם מחמצת", "tag": "בסיס", "desc": "פרוסת מחמצת, חצי גביע עד גביע קוטג' 5%, 2 ביצים קשות, ירקות וכרוב כבוש.", "kcal": 420, "p": 38, "c": 30, "f": 17}, {"name": "סרדינים על מחמצת/צנימים", "tag": "בסיס", "desc": "1–2 פחיות סרדינים מסוננות, מעוכות עם חרדל ולימון, על פרוסת מחמצת או צנימים.", "kcal": 465, "p": 42, "c": 28, "f": 20}, {"name": "מוקפץ הודו וירקות", "desc": "150 גר' חזה הודו ברצועות, ירקות מוקפצים, 2 כפות אורז, כפית שמן ורוטב סויה דל נתרן.", "kcal": 340, "p": 38, "c": 26, "f": 7}, {"name": "חביתת ירקות + גבינה לבנה", "desc": "2 ביצים + 2 חלבונים עם ירקות, 100 גר' גבינה לבנה 5%, סלט ופרוסת מחמצת.", "kcal": 435, "p": 34, "c": 36, "f": 16}, {"name": "סנדוויצ'ים כפולים ליום לימודים ארוך", "tag": "שני עד 22:00", "desc": "4 פרוסות שיפון/מחמצת, טונה במים, 2 ביצים קשות, חרדל, כפית טחינה וחמוצים.", "kcal": 640, "p": 52, "c": 56, "f": 20}]}, {"id": "s", "title": "🍏 נשנושים ותוספות", "multi": true, "hint": "אפשר לבחור כמה. כאן מוסיפים את הקלוריות של השלב החדש בלי לשנות את הארוחות הקבועות.", "options": [{"name": "שייק חלבון + בננה אחרי אימון", "tag": "ימי אימון", "desc": "סקופ חלבון במים + בננה בינונית. הפחמימה עוזרת להתאוששות.", "kcal": 225, "p": 25, "c": 30, "f": 2}, {"name": "יוגורט חלבון (20 גר' חלבון)", "desc": "גביע יוגורט/מעדן חלבון. מתאים לנשנוש בין ארוחות או לפני שינה.", "kcal": 150, "p": 20, "c": 13, "f": 2}, {"name": "חצי גביע קוטג' 5% + ירקות", "desc": "125 גר' קוטג' עם מלפפון/גמבה.", "kcal": 145, "p": 15, "c": 6, "f": 6}, {"name": "3 פריכיות אורז + 100 גר' גבינה לבנה 5%", "desc": "", "kcal": 185, "p": 11, "c": 25, "f": 5}, {"name": "אדממה (150 גר' מקולף)", "desc": "מהמקפיא, אידוי של 4 דק' ומלח גס.", "kcal": 180, "p": 18, "c": 13, "f": 8}, {"name": "תפוח + 15 גר' שקדים", "desc": "", "kcal": 170, "p": 3, "c": 24, "f": 8}, {"name": "2 ביצים קשות", "desc": "", "kcal": 140, "p": 12, "c": 1, "f": 10}, {"name": "שייק גדול אחרי אימון", "tag": "בנייה", "desc": "סקופ חלבון + 40 גר' שיבולת שועל טחונה + בננה, בשייקר עם מים.", "kcal": 375, "p": 30, "c": 57, "f": 5}]}], "mealDefaults": {"cut": {"b": 1, "l": 0, "d": 0, "s": [0, 1, 5, 6]}, "build": {"b": 4, "l": 5, "d": 1, "s": [7, 1, 5]}}, "guide": [{"title": "איך האימון בנוי", "points": ["4 אימונים בשבוע בספייס: ראשון, שלישי וחמישי 6:00–7:00, ושישי 7:00–8:15. כל אימון עד 60 דקות, שישי קצת יותר.", "<strong>שבוע של 5 אימונים</strong> (חופש): בראש מסך האימון בוחרים \"5 אימונים\", ויום רביעי הופך לאימון השלמה בספייס.", "<strong>שני ורביעי</strong> (ימי תל אביב): מיני-אימון בבית של 15–20 דקות ב-5:30. בונוס, לא חובה.", "<strong>בלי סופר-סטים.</strong> כל הסטים של תרגיל אחד, ואז הבא.", "<strong>חימום:</strong> 5 דקות כלליות, ואז סטי החימום שכתובים בתוך התרגיל הראשון. הם לא נספרים.", "<strong>בטן תמיד בסוף.</strong>", "<strong>מכשיר תפוס?</strong> בכל תרגיל כתובה חלופה באותם סטים וחזרות."]}, {"title": "כמה קשה צריך להיות", "points": ["<strong>תרגילים כבדים</strong> (מסומנים בצהוב): מסיימים כל סט כשנשארות 1–2 חזרות ברזרבה.", "<strong>שאר התרגילים:</strong> בסט האחרון מגיעים עד שאי אפשר עוד חזרה נקייה.", "אם סיימת סט ויכולת עוד 4 חזרות ומעלה, המשקל קל מדי. האפליקציה תעלה אותו לבד."]}, {"title": "תיעוד ומתי להעלות משקל", "points": ["בראש כל תרגיל כתוב <strong>\"יעד להיום\"</strong>: המשקל וטווח החזרות. המשקל כבר ממולא בשורות.", "בכל תרגיל כתוב בדיוק מה לרשום: <strong>לצד של המוט, לדאמבל אחד, או המשקל שעל המכונה</strong>, והאם עושים ביחד או כל צד בנפרד.", "אחרי הסט האחרון לוחצים: <strong>כמה חזרות נשארו</strong> (0, 1–2, 3 ומעלה).", "הכלל: כשמגיעים לקצה העליון של הטווח בכל הסטים, מעלים. אם היה קל (3 ומעלה), האפליקציה מעלה בקפיצה כפולה.", "אם באחד הסטים לא הגעת לקצה התחתון וגם לא נשארו חזרות, האפליקציה מורידה מעט.", "טיימר המנוחה מתחיל לבד אחרי שרושמים חזרות. אפשר לכבות בהגדרות.", "הנתונים נשמרים רק בטלפון. פעם בחודש: \"גיבוי\" בהגדרות."]}, {"title": "מתי להעלות משקל", "points": ["לכל תרגיל יש טווח חזרות (למשל 8–12). <strong>כשמגיעים לקצה העליון בכל הסטים</strong>, מעלים משקל באימון הבא.", "כמה להעלות: 2.5 ק\"ג בתרגילי מוט לפלג גוף עליון, 5 ק\"ג בתרגילי רגליים כבדים, דרגה אחת במכונות ובכבלים.", "אחרי העלאה מתחילים שוב מהקצה התחתון של הטווח.", "<strong>רושמים בפתק בטלפון</strong> רק את המשקל של התרגיל הראשון בכל אימון. זה המדד שמראה התקדמות.", "בלוקים 4–6 חוזרים על התרגילים של בלוקים 1–3. המטרה: לעבור את המשקלים של הבלוק המקביל."]}, {"title": "מבנה השנה", "points": ["6 בלוקים של 6–8 שבועות, ואחרי כל בלוק שבוע הקלה.", "<strong>בלוקים 1 ו-4:</strong> חיטוב מתון, כדי להוריד שומן ולשמור על הכוח.", "<strong>בלוקים 2, 3, 5 ו-6:</strong> בנייה נקייה, עודף קטן של קלוריות כדי לבנות שריר.", "שבוע 52 הוא שבוע הקלה ומדידות. אחרי זה מתחילים סבב חדש."]}, {"title": "איך יודעים שזה עובד", "points": ["<strong>משקל בוקר</strong> כל יום, אחרי שירותים. משווים את הממוצע השבועי, לא יום בודד.", "<strong>היקף מותניים</strong> בגובה הטבור, פעם בשבועיים, בבוקר.", "<strong>בבנייה:</strong> המשקל עולה לאט והמותניים נשארים במקום. זה אומר שנוסף שריר.", "<strong>בחיטוב:</strong> המותניים יורדים והמשקלים באימון נשארים. זה אומר שירד שומן ולא שריר.", "שינה של 7 שעות לפחות. בלי זה, התוצאות נעצרות."]}, {"title": "היד והעצב האולנרי", "points": ["אם העקצוץ או חוסר התחושה בקמיצה מתגברים: רצועות הרמה בכל תרגילי המשיכה והדדליפט, וחבל במקום מוט ישר בכבלים.", "בתוספות הבית מורידים קודם את סטי המתח של יום שלישי.", "אם יש החמרה, מעדכנים את הרופא או הפיזיותרפיסט."]}, {"title": "מילון קצר", "points": ["<strong>חזרה:</strong> פעם אחת שעושים את התנועה. <strong>סט:</strong> כמה חזרות ברצף ואז מנוחה.", "<strong>\"1–2 חזרות ברזרבה\":</strong> מסיימים את הסט כשמרגישים שאפשר היה לעשות עוד 1–2 חזרות נקיות.", "<strong>שבוע הקלה:</strong> אותם תרגילים, 2 סטים בכל אחד, בערך 75% מהמשקל. נותן לגוף להתאושש."]}], "REST": {"heavy": ["מנוחה 2–3 דק'", 150], "main": ["מנוחה 90 שנ'", 90], "iso": ["מנוחה 60–75 שנ'", 70]}, "LOAD": {"heavy": "משקל שמשאיר 1–2 חזרות ברזרבה בכל סט", "main": "משקל שמשאיר 1–2 חזרות ברזרבה", "iso": "בסט האחרון מגיעים עד שאי אפשר עוד חזרה נקייה"}, "D5": ["השלמה", "חזה + גב + כתפיים + ידיים", [{"key": "tbar", "sets": 3, "reps": "8–12", "wu": 1}, {"key": "flat_db", "sets": 3, "reps": "8–12", "wu": 1}, {"key": "incline_fly", "sets": 3, "reps": "12–15", "wu": 0}, {"key": "lateral_cable", "sets": 3, "reps": "12–15", "wu": 0}, {"key": "face_pull", "sets": 3, "reps": "15–20", "wu": 0}, {"key": "preacher", "sets": 3, "reps": "10–12", "wu": 0}, {"key": "pushdown", "sets": 3, "reps": "10–15", "wu": 0}, {"key": "calf_stand", "sets": 3, "reps": "12–15", "wu": 0}, {"key": "ab_wheel", "sets": 3, "reps": "8–12", "wu": 0}]], "seed": {"bench": {"0": {"n": 3, "s": [[15, 8], [15, 8], [15, 8]], "rir": 3, "d": 0}}, "pulldown": {"0": {"n": 3, "s": [[60, 10], [60, 10], [60, 10]], "rir": 3, "d": 0}}, "incline_bar": {"0": {"n": 3, "s": [[10, 10], [10, 10], [10, 10]], "rir": 3, "d": 0}}, "cable_row": {"0": {"n": 3, "s": [[60, 12], [60, 12], [60, 12]], "rir": 3, "d": 0}}, "lateral_cable": {"0": {"n": 4, "s": [[2.5, 15], [2.5, 15], [2.5, 15], [2.5, 15]], "rir": 3, "d": 0}}, "pushdown": {"0": {"n": 3, "s": [[50, 10], [50, 10], [50, 10]], "rir": 3, "d": 0}}, "h_lateral": {"1": {"n": 3, "s": [[3, 20], [3, 20], [3, 20]], "rir": 3, "d": 0}}, "hack": {"2": {"n": 3, "s": [[20, 10], [20, 10], [20, 10]], "rir": 3, "d": 0}}, "calf_stand": {"2": {"n": 3, "s": [[20, 15], [20, 15], [20, 15]], "rir": 3, "d": 0}}, "reverse_pec": {"2": {"n": 3, "s": [[18, 20], [18, 20], [18, 20]], "rir": 3, "d": 0}}}, "seedT": {"leg_ext": {"w": 30, "txt": "הערכה לשתי רגליים יחד, לפי 18 ק\"ג לרגל בשבוע הראשון. אם הסט הראשון קל, מעלים כבר בסט השני."}, "seated_curl": {"w": 50, "txt": "הערכה לשתי רגליים יחד, לפי 32 ק\"ג לרגל בשבוע הראשון. אם הסט הראשון קל, מעלים כבר בסט השני."}}};
+const DAYS = ["יום ראשון","יום שני","יום שלישי","יום רביעי","יום חמישי","יום שישי","שבת"];
+const DSHORT = ["א׳","ב׳","ג׳","ד׳","ה׳","ו׳","ש׳"];
+const LS = {
+  get(k,d){try{const v=localStorage.getItem(k);return v===null?d:v}catch(e){return d}},
+  set(k,v){try{localStorage.setItem(k,v)}catch(e){}},
+  del(k){try{localStorage.removeItem(k)}catch(e){}}
+};
+const $ = s => document.querySelector(s);
+const RX = /(\d[\d.,:%°]*\s?[–-]\s?\d[\d.,:%°]*|\d+\/\d+)/g;
+const nb = s => String(s).replace(RX, '<span dir="ltr" class="n">$1</span>');
+const esc = s => nb(String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])));
+
+function startDate(){
+  const s = LS.get("sy_start", DATA.start);
+  const [y,m,d] = s.split("-").map(Number); return new Date(y, m-1, d);
+}
+function midnight(d){return new Date(d.getFullYear(), d.getMonth(), d.getDate())}
+function fmt(d){return d.getDate()+"."+(d.getMonth()+1)+"."+d.getFullYear()}
+function info(date){
+  const st = startDate(), days = Math.round((midnight(date)-st)/864e5);
+  if (days < 0) return {before:true, daysLeft:-days, week:1, cycle:1, abs:0};
+  const absW = Math.floor(days/7);
+  return {before:false, week:absW%52+1, cycle:Math.floor(absW/52)+1, abs:absW};
+}
+function blockOf(week){return DATA.blocks.find(b => week>=b.w[0] && week<=b.w[1])}
+
+const NOW = new Date();
+const TODAY = info(NOW);
+const state = {week: TODAY.week, dow: NOW.getDay(), page:"day"};
+
+function plan(week, dow){
+  const b = blockOf(week), tpl = DATA.T[b.t];
+  if (DATA.T[b.t].days[dow]) {
+    const [title, sub, items] = tpl.days[dow];
+    const extras = dow===2 ? DATA.homeExtras : [];
+    return {kind:"gym", title, sub, items, extras, time:DATA.gymTime[dow], block:b};
+  }
+  if (DATA.homeMini[dow]) {
+    const [title, sub, time, items] = DATA.homeMini[dow];
+    return {kind:"home", title, sub, items, extras:[], time, block:b};
+  }
+  return {kind:"walk", title:DATA.walk.title, sub:DATA.walk.sub, items:[], extras:[], time:DATA.walk.time, block:b};
+}
+function estMin(items, deload){
+  let s = 6*60;
+  items.forEach(it => { const ex = DATA.EX[it.key]; const n = deload ? 2 : it.sets;
+    s += n*(45 + DATA.REST[ex.kind][1]) + 60; });
+  return Math.round(s/60/5)*5;
+}
+function doneKey(week, dow){return "sy_done_"+week+"_"+dow}
+function isDone(week,dow){return LS.get(doneKey(week,dow),"")==="1"}
+
+function renderHeader(){
+  const b = blockOf(state.week);
+  $("#weekTxt").innerHTML = "שבוע "+state.week+" מתוך 52<small>"+esc(b.deload ? b.title : b.title.split(" · ")[0]+" · "+DATA.T[b.t].name)+"</small>";
+  $("#progBar").style.width = (state.week/52*100)+"%";
+  const isToday = state.week===TODAY.week && state.dow===NOW.getDay();
+  $("#todayBtn").classList.toggle("show", !isToday);
+  const labels = {0:"עליון A",1:"בית",2:"תחתון A",3:"בית",4:"עליון B",5:"תחתון B",6:"הליכה"};
+  let h = "";
+  for (let d=0; d<7; d++){
+    const p = plan(state.week,d);
+    const cls = ["dbtn", p.kind==="gym"?"gym":"light"];
+    if (d===state.dow) cls.push("sel");
+    if (state.week===TODAY.week && d===NOW.getDay() && !TODAY.before) cls.push("today");
+    if (isDone(state.week,d)) cls.push("done");
+    h += '<button class="'+cls.join(" ")+'" data-d="'+d+'"><b>'+DSHORT[d]+'</b><span>'+labels[d]+'</span></button>';
+  }
+  $("#strip").innerHTML = h;
+  $("#strip").querySelectorAll(".dbtn").forEach(el => el.onclick = () => { state.dow=+el.dataset.d; showPage("day"); render(); });
+}
+
+function exCard(it, i, deload, homeTag){
+  const ex = DATA.EX[it.key];
+  const heavy = ex.kind==="heavy" && !deload;
+  const sets = deload ? "2 סטים × "+it.reps : it.sets+" סטים × "+it.reps;
+  const rest = DATA.REST[ex.kind][0];
+  const load = deload ? "משקל של כ-75% מהרגיל, 3–4 חזרות ברזרבה" : (homeTag ? "" : DATA.LOAD[ex.kind]);
+  let h = '<article class="ex'+(heavy?" heavy":"")+'">';
+  h += '<div class="ex-top"><div class="num">'+(i+1)+'</div><div style="flex:1;min-width:0">';
+  h += '<h3 class="ex-name">'+esc(ex.name)+(heavy?'<span class="tag">כבד</span>':'')+'</h3>';
+  h += '<div class="ex-en ltr">'+esc(ex.en)+'</div>';
+  h += '<div class="ex-target">'+esc(ex.target)+'</div></div></div>';
+  h += '<div class="stats"><span class="stat main">'+esc(sets)+'</span>';
+  if (!homeTag) h += '<span class="stat">'+esc(rest)+'</span>';
+  h += '</div>';
+  if (load) h += '<div class="load">'+esc(load)+'</div>';
+  if (ex.alt) h += '<div class="alt"><b>חלופה:</b> '+esc(ex.alt)+'</div>';
+  h += '<details class="how"><summary>איך עושים</summary><ol>'+ex.how.map(s=>'<li>'+esc(s)+'</li>').join("")+'</ol>';
+  h += '<a class="vbtn" href="https://www.youtube.com/watch?v='+ex.video+'" target="_blank" rel="noopener">▶ סרטון הדגמה</a></details>';
+  return h + '</article>';
+}
+
+function renderDay(){
+  const p = plan(state.week, state.dow), b = p.block, deload = !!b.deload;
+  let h = '<div class="hero"><h1 class="dayname">'+DAYS[state.dow]+'</h1><div class="daytitle">'+esc(p.title)+' · '+esc(p.sub)+'</div><div class="chips">';
+  h += '<span class="chip strong">'+esc(p.time)+'</span>';
+  if (p.kind==="gym"){
+    const sets = p.items.reduce((a,it)=>a+(deload?2:it.sets),0);
+    h += '<span class="chip">ספייס</span><span class="chip">~'+estMin(p.items,deload)+' דק\'</span><span class="chip">'+sets+' סטים</span>';
+  }
+  h += '</div></div>';
+
+  if (TODAY.before && state.week===1) h += '<div class="note accent">התוכנית מתחילה ב-<b>'+fmt(startDate())+'</b>, בעוד '+TODAY.daysLeft+' ימים. מוצג שבוע 1 לתצוגה מקדימה.</div>';
+  if (deload) h += '<div class="note warm"><b>שבוע הקלה.</b> אותם תרגילים כמו בבלוק שהסתיים, 2 סטים בכל תרגיל, בערך 75% מהמשקל. המטרה היא לתת לגוף להתאושש לפני הבלוק הבא. את תוספות הבית אפשר לדלג.</div>';
+  if (!deload && (state.week===b.w[0] || state.week===b.w[0]+1) && p.kind==="gym") {
+    h += b.n===1 ? '<div class="note accent"><b>שבוע היכרות.</b> מוצאים את המכשירים, מכוונים מושבים ובונים משקלי עבודה. בכל סט משאירים 2–3 חזרות ברזרבה.</div>'
+                 : '<div class="note accent"><b>שבוע פתיחה של '+esc(b.title)+'.</b> מתחילים במשקל שמשאיר 2 חזרות ברזרבה, ומשבוע הבא דוחפים.</div>';
+  }
+
+  if (p.kind==="walk"){
+    h += '<div class="walk-card"><ul>'+DATA.walk.points.map(s=>'<li>'+esc(s)+'</li>').join("")+'</ul></div>';
+  } else {
+    if (p.kind==="gym") h += '<div class="note">מתחילים ב-5 דקות חימום: הליכה מהירה, ואז 2 סטים קלים בתרגיל הראשון. כל תרגיל עד סוף כל הסטים שלו, ורק אחר כך עוברים לבא.</div>';
+    if (p.kind==="home") h += '<div class="note">בונוס, לא חובה. קל: בכל סט נשארות 2–3 חזרות ברזרבה. תרגיל אחד ואחריו השני.</div>';
+    h += '<div class="section-label">'+(p.kind==="gym"?"בחדר הכושר":"בבית · בונוס")+'</div>';
+    const main = p.kind==="gym" && state.dow===5 ? p.items.slice(0,6) : p.items;
+    h += main.map((it,i)=>exCard(it,i,deload,p.kind==="home")).join("");
+    if (main.length < p.items.length) { h += '<div class="section-label">השלמה: כתפיים, חזה וידיים</div>'; h += p.items.slice(6).map((it,i)=>exCard(it,i+6,deload,false)).join(""); }
+    if (p.extras.length){
+      h += '<div class="section-label">בבית, במהלך יום העבודה · אופציונלי</div>';
+      h += '<div class="note">בונוס, לא חובה. 4 סטים מכל אחד לאורך היום. מדלגים אחרי לילה קצר, כשהמשקלים בחדר הכושר יורדים, או כשהקמיצה מגיבה.</div>';
+      h += p.extras.map((it,i)=>exCard(it,i,false,true)).join("");
+    }
+  }
+  const on = isDone(state.week,state.dow);
+  h += '<div class="donebar"><button class="donebtn'+(on?" on":"")+'" id="doneBtn">'+(on?"✓ בוצע":"סימון: בוצע")+'</button></div>';
+  $("#p-day").innerHTML = h;
+  $("#doneBtn").onclick = () => { const k=doneKey(state.week,state.dow); isDone(state.week,state.dow)?LS.del(k):LS.set(k,"1"); render(); };
+}
+
+function renderYear(){
+  const cur = blockOf(TODAY.week), N = DATA.nutrition[cur.nut || blockOf(TODAY.week+1 > 52 ? 1 : TODAY.week+1).nut || "build"];
+  let h = '<div class="card"><h2>'+esc(cur.title)+'</h2><p>'+esc(cur.goal || "שבוע קל להתאוששות. בסופו מתחילים את הבלוק הבא.")+'</p>';
+  h += '<div class="kpis"><div class="kpi"><b>'+TODAY.week+'/52</b><span>שבוע</span></div><div class="kpi"><b>'+esc(N.kcal)+'</b><span>קק"ל ביום</span></div><div class="kpi"><b>'+esc(N.p)+'</b><span>חלבון</span></div></div></div>';
+  h += '<div class="card"><h3>היעד לשנה</h3><ul><li>עלייה של 1–3 ק"ג שריר. זה הטווח הריאלי אחרי 15 שנות אימון.</li><li>ירידה בהיקף המותניים ובאחוז השומן, בעיקר בבלוקים 1 ו-4.</li><li>עלייה במשקלים בתרגילים הראשיים בכל בלוק לעומת הבלוק המקביל.</li></ul></div>';
+  DATA.blocks.forEach(b => {
+    if (b.deload) return;
+    const del = DATA.blocks.find(x => x.deload && x.w[0]===b.w[1]+1);
+    const weeks = []; for (let w=b.w[0]; w<=(del?del.w[0]:b.w[1]); w++) weeks.push(w);
+    h += '<div class="blk"><div class="blk-h"><b>'+esc(b.title)+'</b><span>שבועות '+b.w[0]+'–'+(del?del.w[0]:b.w[1])+' · '+esc(DATA.nutrition[b.nut].label)+'</span></div><div class="weeks">';
+    weeks.forEach(w => {
+      const c = ["wk"]; if (w<TODAY.week && !TODAY.before) c.push("past"); if (w===TODAY.week && !TODAY.before) c.push("cur");
+      if (blockOf(w).deload) c.push("del"); if (w===state.week) c.push("view");
+      h += '<button class="'+c.join(" ")+'" data-w="'+w+'">'+w+'</button>';
+    });
+    h += '</div></div>';
+  });
+  h += '<div class="legend"><span>מסגרת מקווקוות = שבוע הקלה</span><span>צהוב = השבוע הנוכחי</span><span>לחיצה = מעבר לשבוע</span></div>';
+  h += '<p style="color:var(--faint);font-size:.8125rem;margin:12px 0">'+'התחלה: '+fmt(startDate())+'. אחרי שבוע 52 מתחילים סבב חדש משבוע 1.'+(TODAY.cycle>1?' כרגע: סבב '+TODAY.cycle+'.':'')+'</p>';
+  $("#p-year").innerHTML = h;
+  $("#p-year").querySelectorAll(".wk").forEach(el => el.onclick = () => { state.week=+el.dataset.w; state.dow=0; showPage("day"); render(); });
+}
+
+function renderFood(){
+  const b = blockOf(state.week), key = b.nut, N = DATA.nutrition[key];
+  const sk = "sy_meals_"+key;
+  let sel; try { sel = JSON.parse(LS.get(sk,"null")); } catch(e) { sel = null; }
+  if (!sel) sel = JSON.parse(JSON.stringify(DATA.mealDefaults[key]));
+  const tot = {kcal:0,p:0,c:0,f:0};
+  DATA.meals.forEach(m => { const pick = [].concat(sel[m.id] ?? []); pick.forEach(i => { const o = m.options[i]; if (o) ["kcal","p","c","f"].forEach(k => tot[k]+=o[k]); }); });
+  const hi = N.range[1], pct = Math.min(100, tot.kcal/hi*100);
+  let h = '<div class="card"><h2>'+esc(N.label)+'</h2><p>שבוע '+state.week+' · '+esc(b.title)+'</p>';
+  h += '<div class="kpis"><div class="kpi"><b>'+esc(N.kcal)+'</b><span>קק"ל ביום</span></div><div class="kpi"><b>'+esc(N.p)+'</b><span>חלבון</span></div><div class="kpi"><b style="font-size:.8125rem">'+esc(N.rate)+'</b><span>קצב</span></div></div>';
+  h += '<ul style="margin-top:12px">'+N.rules.map(r=>'<li>'+esc(r)+'</li>').join("")+'</ul></div>';
+  h += '<div class="totals"><div class="tot-row"><span>סה"כ היום</span><span><b>'+tot.kcal+'</b> / '+esc(N.kcal)+' קק"ל</span></div>';
+  h += '<div class="bar"><i class="'+(tot.kcal>hi?"over":"")+'" style="width:'+pct+'%"></i></div>';
+  h += '<div class="tot-row" style="margin-top:8px"><span>חלבון '+tot.p+' גר\'</span><span>פחמימה '+tot.c+' גר\'</span><span>שומן '+tot.f+' גר\'</span></div></div>';
+  if (tot.kcal < N.range[0]) h += '<div class="note">חסרות כ-'+(N.range[0]-tot.kcal)+' קק"ל ליעד. אפשר להוסיף נשנוש מהרשימה.</div>';
+  if (tot.kcal > hi) h += '<div class="note warm">יותר מהיעד בכ-'+(tot.kcal-hi)+' קק"ל. אפשר להוריד נשנוש או לבחור ארוחה קלה יותר.</div>';
+  DATA.meals.forEach(m => {
+    const multi = m.id==="s", pick = [].concat(sel[m.id] ?? []);
+    h += '<div class="meal"><h3>'+esc(m.title)+(multi?' <span style="font-weight:500;color:var(--muted);font-size:.8125rem">(אפשר לבחור כמה)</span>':'')+'</h3>';
+    m.options.forEach((o,j) => {
+      h += '<button class="opt'+(pick.includes(j)?" on":"")+'" data-m="'+m.id+'" data-j="'+j+'"><b>'+esc(o.name)+'</b>'+(o.tag?'<span class="tag">'+esc(o.tag)+'</span>':'')+'<p>'+esc(o.desc)+'</p><div class="mac">'+o.kcal+' קק"ל · חלבון '+o.p+' · פחמימה '+o.c+' · שומן '+o.f+'</div></button>';
+    });
+    h += '</div>';
+  });
+  h += '<div class="set-row" style="margin-bottom:12px"><button class="btn" id="mealReset">חזרה לתפריט המומלץ</button></div>';
+  $("#p-food").innerHTML = h;
+  $("#p-food").querySelectorAll(".opt").forEach(el => el.onclick = () => {
+    const m = el.dataset.m, j = +el.dataset.j;
+    if (m==="s") { const a = [].concat(sel.s ?? []); const k = a.indexOf(j); k>=0 ? a.splice(k,1) : a.push(j); sel.s = a; }
+    else sel[m] = j;
+    LS.set(sk, JSON.stringify(sel)); renderFood(); });
+  $("#mealReset").onclick = () => { LS.del(sk); renderFood(); };
+}
+
+function renderGuide(){
+  let h = DATA.guide.map(g => '<div class="card"><h3>'+esc(g.title)+'</h3><ul>'+g.points.map(p=>'<li>'+nb(p)+'</li>').join("")+'</ul></div>').join("");
+  h += '<div class="card"><h3>הגדרות</h3><p>תאריך התחלה של התוכנית (יום ראשון):</p><div class="set-row"><input type="date" id="stIn" value="'+LS.get("sy_start",DATA.start)+'"><button class="btn pri" id="stSave">שמירה</button></div>';
+  h += '<div class="set-row"><button class="btn danger" id="reset">איפוס סימוני "בוצע"</button></div></div>';
+  $("#p-guide").innerHTML = h;
+  $("#stSave").onclick = () => { const v=$("#stIn").value; if(v){LS.set("sy_start",v); location.reload();} };
+  const r = $("#reset"); let armed=false;
+  r.onclick = () => { if(!armed){armed=true;r.classList.add("arm");r.textContent="לחיצה נוספת לאישור";setTimeout(()=>{armed=false;r.classList.remove("arm");r.textContent='איפוס סימוני "בוצע"'},3000);return;}
+    try{Object.keys(localStorage).filter(k=>k.startsWith("sy_done_")).forEach(k=>localStorage.removeItem(k))}catch(e){} render(); renderGuide(); };
+}
+
+function showPage(p){
+  state.page=p; document.body.className="p-"+p;
+  requestAnimationFrame(()=>document.documentElement.style.setProperty("--hdr", document.querySelector("header").offsetHeight+"px"));
+  document.querySelectorAll(".page").forEach(el=>el.classList.toggle("on", el.id==="p-"+p));
+  document.querySelectorAll(".tab").forEach(el=>el.classList.toggle("on", el.dataset.p===p));
+}
+function render(){
+  renderHeader(); renderDay(); renderYear(); renderFood();
+}
+document.querySelectorAll(".tab").forEach(el => el.onclick = () => { showPage(el.dataset.p); if(el.dataset.p==="guide") renderGuide(); window.scrollTo(0,0); });
+$("#prevW").onclick = () => { state.week = state.week>1 ? state.week-1 : 52; render(); };
+$("#nextW").onclick = () => { state.week = state.week<52 ? state.week+1 : 1; render(); };
+$("#todayBtn").onclick = () => { state.week=TODAY.week; state.dow=NOW.getDay(); showPage("day"); render(); window.scrollTo(0,0); };
+
+// rest timer
+let tEnd=0, tInt=null;
+function tick(){ const left=Math.max(0,Math.round((tEnd-Date.now())/1000));
+  $("#fabTxt").textContent = left ? Math.floor(left/60)+":"+String(left%60).padStart(2,"0") : "";
+  $("#fab").classList.toggle("run", left>0);
+  if(!left){ clearInterval(tInt); tInt=null; if(tEnd){ try{navigator.vibrate&&navigator.vibrate([300,150,300])}catch(e){} tEnd=0; } } }
+$("#fab").onclick = () => $("#sheet").classList.add("on");
+$("#tClose").onclick = () => $("#sheet").classList.remove("on");
+$("#sheet").onclick = e => { if(e.target.id==="sheet") $("#sheet").classList.remove("on"); };
+$("#tStop").onclick = () => { tEnd=0; clearInterval(tInt); tInt=null; tick(); $("#sheet").classList.remove("on"); };
+document.querySelectorAll("[data-t]").forEach(b => b.onclick = () => { tEnd=Date.now()+(+b.dataset.t)*1000; clearInterval(tInt); tInt=setInterval(tick,500); tick(); $("#sheet").classList.remove("on"); });
+
+// ================= SK Gym v2 =================
+const LOGK = "sy_log_v1";
+let LOG = null; try { LOG = JSON.parse(LS.get(LOGK, "null")); } catch(e) { LOG = null; }
+if (!LOG || typeof LOG !== "object") { LOG = JSON.parse(JSON.stringify(DATA.seed || {})); LS.set(LOGK, JSON.stringify(LOG)); }
+function saveLog(){ LS.set(LOGK, JSON.stringify(LOG)); }
+
+// --- day rollover: re-open on a new day even if the app stayed in memory
+function checkDay(){ if (new Date().toDateString() !== NOW.toDateString()) location.reload(); }
+document.addEventListener("visibilitychange", () => { if (!document.hidden) checkDay(); });
+window.addEventListener("focus", checkDay); window.addEventListener("pageshow", checkDay); setInterval(checkDay, 60000);
+
+// --- 4/5 workouts mode per week
+function modeKey(week){ return "sy_mode5_"+TODAY.cycle+"_"+week; }
+function is5(week){ return LS.get(modeKey(week), "") === "1"; }
+
+function plan(week, dow){
+  const b = blockOf(week), tpl = DATA.T[b.t];
+  if (dow === 3 && is5(week)) { const [title, sub, items] = DATA.D5; return {kind:"gym", title, sub, items, extras:[], time:DATA.gymTime["3"], block:b, d5:true}; }
+  if (tpl.days[dow]) { const [title, sub, items] = tpl.days[dow]; return {kind:"gym", title, sub, items, extras: dow===2 ? DATA.homeExtras : [], time:DATA.gymTime[dow], block:b}; }
+  if (DATA.homeMini[dow]) { const [title, sub, time, items] = DATA.homeMini[dow]; return {kind:"home", title, sub, items, extras:[], time, block:b}; }
+  return {kind:"walk", title:DATA.walk.title, sub:DATA.walk.sub, items:[], extras:[], time:DATA.walk.time, block:b};
+}
+function estMin(items, deload){
+  let m = 5;
+  items.forEach(it => { const ex = DATA.EX[it.key], n = deload ? 2 : it.sets, per = {heavy:2.8, main:2.0, iso:1.6}[ex.kind];
+    m += n*per + 0.5 + (deload ? 0 : (it.wu||0)); });
+  return Math.round(m/5)*5;
+}
+
+// --- logging helpers
+function sidOf(week, dow){ return ((TODAY.cycle-1)*52 + (week-1))*7 + dow; }
+function dateOfSid(sid){ const d = new Date(startDate()); d.setDate(d.getDate()+sid); return d; }
+function range(reps){ const m = String(reps).match(/(\d+)\s*[–-]\s*(\d+)/); return m ? [+m[1], +m[2]] : null; }
+function fmtW(v){ return (Math.round(v*100)/100).toString(); }
+function entry(key, sid){ return (LOG[key]||{})[sid]; }
+function prevEntry(key, sid){
+  const all = LOG[key] || {}; let best = null;
+  Object.keys(all).map(Number).filter(s => s < sid).sort((a,b)=>b-a).some(s => { const e = all[s];
+    if (e && !e.d && e.s && e.s.some(x=>x && x[1])) { best = Object.assign({sid:s}, e); return true; } return false; });
+  return best;
+}
+function workW(e){ const ws = e.s.filter(x=>x && x[1]).map(x=>+x[0]||0); return ws.length ? Math.max(...ws) : 0; }
+function setsTxt(e, u){ return e.s.filter(x=>x && x[1]).map(x => (u.lab ? fmtW(x[0]||0)+"×" : "") + x[1]).join(", "); }
+function incOf(u, w){ return (u.inc2 && w >= u.inc2[0]) ? u.inc2[1] : u.inc; }
+function roundInc(v, u){ const st = u.inc >= 2.5 ? 2.5 : 1; return Math.max(0, Math.round(v/st)*st); }
+function W(u, w){ return '<b>'+fmtW(w)+' '+u.lab+'</b>'; }
+
+// next-time advice from a finished session. e.rir: 0 = nothing left, 1 = 1–2 left, 3 = 3+ left (too easy)
+function advise(e, it, u){
+  const r = range(it.reps); if (!r) return null;
+  const done = e.s.filter(x=>x && x[1]); if (!done.length) return null;
+  const w = workW(e);
+  if (u.lab && !w && !u.zero) return {up:false, w:0, txt:"בפעם הקודמת לא נרשם משקל. לרשום משקל בכל סט, כדי שאפשר יהיה לחשב."};
+  const atW = done.filter(x => (+x[0]||0) === w), reps = atW.map(x=>+x[1]);
+  const planned = e.n || it.sets, full = reps.length >= planned, top = reps.every(x => x >= r[1]), low = reps.some(x => x < r[0]);
+  const easy = e.rir === 3, hard = e.rir === 0, inc = incOf(u, w);
+  if (!u.lab) {
+    if (full && top) return {up:true, w:0, txt:"הגעת לקצה העליון בכל הסטים. להאט את הירידה ל-3 שניות, או להוסיף משקל קטן."};
+    return {up:false, w:0, txt:"להוסיף חזרה בכל סט, עד "+r[1]+"."};
+  }
+  if (full && top) { const add = inc * (easy ? u.em : 1);
+    return {up:true, w:w+add, txt:(easy ? "היה קל, לכן קפיצה גדולה: " : "")+"להעלות ל-"+W(u,w+add)+", ולהתחיל מ-"+r[0]+" חזרות."}; }
+  if (easy && !low) return {up:true, w:w+inc, txt:"היה קל: להעלות ל-"+W(u,w+inc)+" ולהגיע ל-"+r[0]+"–"+r[1]+" חזרות."};
+  if (!full && top) return {up:false, w, txt:"להישאר על "+W(u,w)+" ולעשות בו את כל "+planned+" הסטים. כשמגיעים ל-"+r[1]+" בכולם, מעלים."};
+  if (low && hard) { const nw = Math.max(0, w - inc); return {up:false, w:nw, txt:"היה קשה מדי: להוריד ל-"+W(u,nw)+" ולהגיע ל-"+r[0]+" חזרות לפחות."}; }
+  if (low) return {up:false, w, txt:"להישאר על "+W(u,w)+" עד שמגיעים ל-"+r[0]+" חזרות בכל הסטים."};
+  return {up:false, w, txt:"להישאר על "+W(u,w)+" ולהוסיף חזרה בכל סט, עד "+r[1]+"."};
+}
+// today's target
+function target(key, it, sid, deload){
+  const ex = DATA.EX[key], u = ex.u, r = range(it.reps), pv = prevEntry(key, sid), seed = (DATA.seedT||{})[key];
+  if (!r) return null;
+  const n = deload ? 2 : it.sets;
+  if (!pv) {
+    if (seed && !deload) return {w:seed.w, up:false, head:"יעד להיום: "+W(u,seed.w)+" × "+it.reps, why:seed.txt};
+    return {w:0, up:false, head:"יעד להיום: "+n+" סטים × "+it.reps, why:"פעם ראשונה: לבחור משקל שאיתו מגיעים ל-"+it.reps+" חזרות, ונשארות 1–2 חזרות ברזרבה."};
+  }
+  const prev = "פעם קודמת ("+fmt(dateOfSid(pv.sid))+"): ";
+  if (deload) { const w = u.lab ? roundInc(workW(pv)*0.75, u) : 0;
+    return {w, up:false, head:"יעד להיום: "+(u.lab ? W(u,w)+" × " : "")+"2 סטים × "+it.reps, why:"שבוע הקלה: בערך 75% מהמשקל, בלי להתאמץ.", prev, pv}; }
+  const a = advise(pv, it, u) || {w:workW(pv), up:false, txt:""};
+  return {w:a.w, up:a.up, head:"יעד להיום: "+(u.lab ? W(u,a.w)+" × " : "משקל גוף × ")+it.reps, why:a.txt, prev, pv};
+}
+function targetHTML(t, u){
+  if (!t) return "";
+  let h = '<div class="target'+(t.up?" up":"")+'"><div class="th">'+nb(t.head)+'</div>';
+  if (t.why) h += '<div class="tw">'+nb(t.why)+'</div>';
+  if (t.pv) h += '<div class="prev">'+t.prev+'<bdi dir="ltr">'+esc(setsTxt(t.pv,u))+'</bdi></div>';
+  return h + '</div>';
+}
+function totalTxt(u, v){ if (!u.bar || !v) return ""; return 'סה"כ '+fmtW(u.bar + 2*v)+' ק"ג'; }
+const WU = {1:[[0.6,8]], 2:[[0.5,10],[0.75,5]], 3:[[0.4,10],[0.6,5],[0.8,3]]};
+function logHTML(key, it, sid, deload){
+  const ex = DATA.EX[key], u = ex.u, r = range(it.reps), e = entry(key, sid) || {s:[]};
+  if (!r) return '<button class="exdone">'+(e.done?"✓ בוצע":"סימון: בוצע")+'</button>';
+  const n = deload ? 2 : it.sets, t = target(key, it, sid, deload);
+  let h = targetHTML(t, u);
+  h += '<div class="rec"><b>מה רושמים:</b> '+esc(ex.rec)+'</div>';
+  h += '<div class="logbox"><div class="unit-h"><span>סט</span><span>'+(u.lab||"")+'</span><span></span><span>חזרות</span></div>';
+  const wu = deload ? 0 : (it.wu||0);
+  if (wu) WU[wu].forEach(([p, rp], j) => {
+    const ok = e.wu && e.wu[j];
+    const wtxt = u.lab ? (t && t.w ? fmtW(roundInc(t.w*p, u)) : "קל") : "קל";
+    h += '<button class="setrow wu'+(ok?" ok":"")+'" data-j="'+j+'"><span class="sl">'+(ok?"✓":"חימום")+'</span><span class="wv">'+wtxt+'</span><span class="x">×</span><span class="wv">'+rp+'</span></button>';
+  });
+  for (let i=0;i<n;i++){
+    const s = e.s[i] || [];
+    h += '<div class="setrow'+(s[1]?" ok":"")+'" data-i="'+i+'"><span class="sl">'+(s[1]?"✓":(i+1))+'</span>';
+    h += u.lab ? '<input class="w" inputmode="decimal" placeholder="'+(t && t.w ? fmtW(t.w) : "")+'" value="'+(s[0]??"")+'">' : '<span class="tot" style="grid-column:auto">משקל גוף</span>';
+    h += '<span class="x">×</span><input class="r" inputmode="numeric" placeholder="'+r[0]+'–'+r[1]+'" value="'+(s[1]??"")+'">';
+    if (u.bar) h += '<span></span><span class="tot">'+totalTxt(u, s[0])+'</span>';
+    h += '</div>';
+  }
+  h += '<div class="rir">כמה חזרות נשארו לך בסט האחרון?<div class="rirb">'+[[0,"0"],[1,"1–2"],[3,"3+"]].map(([v,l])=>'<button data-r="'+v+'" class="'+(e.rir===v?"on":"")+'">'+l+'</button>').join("")+'</div></div>';
+  h += '<div class="next"></div></div>';
+  const hist = Object.keys(LOG[key]||{}).map(Number).filter(x=>x!==sid && LOG[key][x].s && LOG[key][x].s.some(y=>y&&y[1])).sort((a,b)=>b-a).slice(0,6);
+  if (hist.length) h += '<details class="how"><summary>היסטוריה</summary><ul class="hist">'+hist.map(x=>'<li><span>'+fmt(dateOfSid(x))+(LOG[key][x].d?' · הקלה':'')+'</span><bdi dir="ltr">'+esc(setsTxt(LOG[key][x],u))+'</bdi></li>').join("")+'</ul></details>';
+  return h;
+}
+function vidUrl(v){ return /^https?:/.test(v) ? v : "https://www.youtube.com/watch?v="+v; }
+function exCard(it, i, deload, homeTag, isMain){
+  const ex = DATA.EX[it.key], heavy = ex.kind==="heavy" && !deload;
+  const sets = deload && range(it.reps) ? "2 סטים × "+it.reps : it.sets+" סטים × "+it.reps;
+  const load = deload ? "" : (homeTag ? "" : DATA.LOAD[ex.kind]);
+  const sid = sidOf(state.week, state.dow);
+  let h = '<article class="ex'+(heavy?" heavy":"")+'" data-key="'+it.key+'" data-sid="'+sid+'" data-dl="'+(deload?1:0)+'" data-n="'+(i+1)+'" data-main="'+(isMain?1:0)+'" data-it=\''+JSON.stringify(it).replace(/'/g,"&#39;")+'\'>';
+  h += '<div class="ex-top"><div class="num">'+(i+1)+'</div><div style="flex:1;min-width:0">';
+  h += '<h3 class="ex-name">'+esc(ex.name)+(heavy?'<span class="tag">כבד</span>':'')+'</h3>';
+  h += '<div class="ex-en ltr">'+esc(ex.en)+'</div><div class="ex-target">'+esc(ex.target)+'</div></div></div>';
+  h += '<div class="stats"><span class="stat main">'+esc(sets)+'</span>';
+  if (!homeTag) h += '<span class="stat">'+esc(DATA.REST[ex.kind][0])+'</span>';
+  if (ex.side) h += '<span class="stat side">'+esc(ex.side)+'</span>';
+  h += '</div>';
+  if (load) h += '<div class="load">'+esc(load)+'</div>';
+  h += logHTML(it.key, it, sid, deload);
+  if (ex.alt) h += '<div class="alt"><b>חלופה:</b> '+esc(ex.alt)+'</div>';
+  h += '<details class="how"><summary>איך עושים</summary><ol>'+ex.how.map(s=>'<li>'+esc(s)+'</li>').join("")+'</ol>';
+  h += '<a class="vbtn" href="'+vidUrl(ex.video)+'" target="_blank" rel="noopener">▶ סרטון הדגמה</a></details>';
+  return h + '</article>';
+}
+function warmCard(sid){
+  const e = entry("_warm", sid);
+  return '<article class="ex warm" data-key="_warm" data-sid="'+sid+'" data-main="0"><div class="ex-top"><div class="num">0</div><div style="flex:1"><h3 class="ex-name">חימום כללי, 5 דקות</h3><div class="ex-target">הליכון או אופניים בקצב נוח. אחר כך סטי החימום שבתוך התרגיל הראשון.</div></div></div><button class="exdone">'+(e&&e.done?"✓ בוצע":"סימון: בוצע")+'</button></article>';
+}
+function cardComplete(key, it, sid, deload){
+  const e = entry(key, sid); if (!e) return false;
+  if (!it || !range(it.reps)) return !!e.done;
+  const n = deload ? 2 : it.sets; let c = 0; for (let i=0;i<n;i++) if (e.s && e.s[i] && e.s[i][1]) c++;
+  return c >= n;
+}
+function refreshCard(card){
+  const key = card.dataset.key, sid = +card.dataset.sid, it = card.dataset.it ? JSON.parse(card.dataset.it) : null, deload = card.dataset.dl==="1";
+  const e = entry(key, sid), comp = cardComplete(key, it, sid, deload);
+  card.classList.toggle("complete", comp);
+  const num = card.querySelector(".num"); if (num) num.textContent = comp ? "✓" : (card.dataset.n || "0");
+  const b = card.querySelector(".exdone"); if (b) b.textContent = e&&e.done ? "✓ בוצע" : "סימון: בוצע";
+  if (!it || key==="_warm") { updateProgress(); return; }
+  const u = DATA.EX[key].u;
+  card.querySelectorAll(".setrow[data-i]").forEach(row => { const i=+row.dataset.i, s=(e&&e.s&&e.s[i])||[];
+    row.classList.toggle("ok", !!s[1]); row.querySelector(".sl").textContent = s[1] ? "✓" : (i+1);
+    const t = row.querySelector(".tot"); if (t && u.bar) t.textContent = totalTxt(u, s[0]); });
+  card.querySelectorAll(".setrow.wu").forEach(row => { const ok = e && e.wu && e.wu[+row.dataset.j]; row.classList.toggle("ok", !!ok); row.querySelector(".sl").textContent = ok ? "✓" : "חימום"; });
+  card.querySelectorAll(".rirb button").forEach(bt => bt.classList.toggle("on", !!e && e.rir === +bt.dataset.r));
+  const nx = card.querySelector(".next");
+  if (nx) { const a = comp && !deload ? advise(e, it, u) : null; nx.classList.toggle("show", !!a); nx.innerHTML = a ? "<b>לפעם הבאה:</b> "+nb(a.txt) : ""; }
+  updateProgress();
+}
+function updateProgress(){
+  const cards = [...document.querySelectorAll("#p-day .ex[data-main='1']")];
+  const done = cards.filter(c=>c.classList.contains("complete")).length;
+  const chip = document.getElementById("progChip"); if (chip) chip.textContent = done+"/"+cards.length+" תרגילים";
+  if (cards.length && done===cards.length && !isDone(state.week,state.dow)) { LS.set(doneKey(state.week,state.dow),"1"); renderHeader(); const db=$("#doneBtn"); if(db){db.classList.add("on"); db.textContent="✓ בוצע";} }
+}
+function ensure(key, sid, card){ LOG[key] = LOG[key] || {}; const e = LOG[key][sid] = LOG[key][sid] || {s:[]}; e.d = card.dataset.dl==="1" ? 1 : 0; return e; }
+function bindLog(){
+  document.querySelectorAll("#p-day .ex[data-key]").forEach(card => {
+    const key = card.dataset.key, sid = +card.dataset.sid;
+    const b = card.querySelector(".exdone");
+    if (b) b.onclick = () => { LOG[key] = LOG[key] || {}; const e = LOG[key][sid]; if (e && e.done) delete LOG[key][sid]; else LOG[key][sid] = {done:1, s:[]}; saveLog(); refreshCard(card); };
+    if (key === "_warm") { refreshCard(card); return; }
+    const rest = DATA.REST[DATA.EX[key].kind][1];
+    card.querySelectorAll(".setrow[data-i]").forEach(row => {
+      const i = +row.dataset.i, w = row.querySelector(".w"), r = row.querySelector(".r");
+      const save = (startTimer) => {
+        const e = ensure(key, sid, card); e.n = card.querySelectorAll(".setrow[data-i]").length;
+        const wv = w ? parseFloat(String(w.value).replace(",", ".")) : 0, rv = parseInt(r.value, 10);
+        e.s[i] = [isNaN(wv)?0:wv, isNaN(rv)?0:rv];
+        if (!e.s.some(x=>x && (x[0]||x[1])) && e.rir===undefined && !(e.wu||[]).some(Boolean)) delete LOG[key][sid];
+        saveLog(); refreshCard(card);
+        if (startTimer && rv && LS.get("sy_autotimer","1")==="1") startRest(rest);
+      };
+      if (w) { w.addEventListener("focus", () => { if (!w.value && w.placeholder) { w.value = w.placeholder; setTimeout(()=>w.select(),0); } });
+               w.addEventListener("change", () => save(false)); }
+      r.addEventListener("focus", () => { if (w && !w.value && w.placeholder) { w.value = w.placeholder; save(false); } });
+      r.addEventListener("change", () => save(true));
+    });
+    card.querySelectorAll(".setrow.wu").forEach(row => row.onclick = () => {
+      const e = ensure(key, sid, card); e.wu = e.wu || []; const j = +row.dataset.j; e.wu[j] = e.wu[j] ? 0 : 1; saveLog(); refreshCard(card); });
+    card.querySelectorAll(".rirb button").forEach(bt => bt.onclick = () => {
+      const e = ensure(key, sid, card); const v = +bt.dataset.r; e.rir = e.rir === v ? undefined : v; if (e.rir === undefined) delete e.rir; saveLog(); refreshCard(card); });
+    refreshCard(card);
+  });
+}
+
+function renderHeader(){
+  const b = blockOf(state.week);
+  $("#weekTxt").innerHTML = "שבוע "+state.week+" מתוך 52<small>"+esc(b.deload ? b.title : b.title.split(" · ")[0]+" · "+DATA.T[b.t].name)+"</small>";
+  $("#progBar").style.width = (state.week/52*100)+"%";
+  $("#todayBtn").classList.toggle("show", !(state.week===TODAY.week && state.dow===NOW.getDay()));
+  let h = "";
+  for (let d=0; d<7; d++){
+    const p = plan(state.week, d), cls = ["dbtn", p.kind==="gym"?"gym":"light"];
+    const lab = p.kind==="gym" ? p.title : (p.kind==="home" ? "בית" : "הליכה");
+    if (d===state.dow) cls.push("sel");
+    if (state.week===TODAY.week && d===NOW.getDay() && !TODAY.before) cls.push("today");
+    if (isDone(state.week,d)) cls.push("done");
+    h += '<button class="'+cls.join(" ")+'" data-d="'+d+'"><b>'+DSHORT[d]+'</b><span>'+esc(lab)+'</span></button>';
+  }
+  $("#strip").innerHTML = h;
+  $("#strip").querySelectorAll(".dbtn").forEach(el => el.onclick = () => { state.dow=+el.dataset.d; showPage("day"); render(); window.scrollTo(0,0); });
+}
+
+function renderDay(){
+  const p = plan(state.week, state.dow), b = p.block, deload = !!b.deload, sid = sidOf(state.week, state.dow);
+  const m5 = is5(state.week);
+  let h = '<div class="mode"><span>השבוע:</span><button data-m="4" class="'+(m5?"":"on")+'">4 אימונים</button><button data-m="5" class="'+(m5?"on":"")+'">5 אימונים</button></div>';
+  h += '<div class="hero"><h1 class="dayname">'+DAYS[state.dow]+'</h1><div class="daytitle">'+esc(p.title)+' · '+esc(p.sub)+'</div><div class="chips">';
+  h += '<span class="chip strong">'+esc(p.time)+'</span>';
+  if (p.kind==="gym") { const sets = p.items.reduce((a,it)=>a+(deload?2:it.sets),0);
+    h += '<span class="chip">ספייס</span><span class="chip">~'+estMin(p.items,deload)+' דק\'</span><span class="chip">'+sets+' סטים</span>'; }
+  if (p.kind!=="walk") h += '<span class="chip strong" id="progChip"></span>';
+  h += '</div></div>';
+  if (TODAY.before && state.week===1) h += '<div class="note accent">התוכנית מתחילה ב-<b>'+fmt(startDate())+'</b>, בעוד '+TODAY.daysLeft+' ימים. מוצג שבוע 1 לתצוגה מקדימה.</div>';
+  if (sid > sidOf(TODAY.week, NOW.getDay()) && p.kind!=="walk") h += '<div class="note"><b>תצוגה מקדימה של אימון עתידי.</b> היעדים מבוססים על האימון האחרון שתיעדת, ומתעדכנים אחרי כל אימון.</div>';
+  if (deload) h += '<div class="note warm"><b>שבוע הקלה.</b> אותם תרגילים, 2 סטים בכל תרגיל, בערך 75% מהמשקל. את תוספות הבית אפשר לדלג.</div>';
+  if (!deload && state.week===b.w[0] && p.kind==="gym" && b.n!==1) h += '<div class="note accent"><b>שבוע פתיחה של '+esc(b.title)+'.</b> תרגילים חדשים: בסט הראשון מחפשים את המשקל, ואז עובדים עם 1–2 חזרות ברזרבה.</div>';
+  if (p.d5) h += '<div class="note accent"><b>אימון חמישי השבוע.</b> עוצמה בינונית: 2 חזרות ברזרבה בכל סט, כדי להגיע רענן לאימון של חמישי.</div>';
+  if (p.kind==="walk") {
+    h += '<div class="walk-card"><ul>'+DATA.walk.points.map(s=>'<li>'+esc(s)+'</li>').join("")+'</ul></div>';
+  } else {
+    h += '<div class="section-label">'+(p.kind==="gym"?"בחדר הכושר · לפי הסדר":"בבית · בונוס, לא חובה · 2–3 חזרות ברזרבה")+'</div>';
+    if (p.kind==="gym") h += warmCard(sid);
+    h += p.items.map((it,i)=>exCard(it,i,deload,p.kind==="home",true)).join("");
+    if (p.extras.length) {
+      h += '<div class="section-label">בבית, במהלך יום העבודה · אופציונלי</div>';
+      h += p.extras.map((it,i)=>exCard(it,i,false,true,false)).join("");
+    }
+  }
+  const on = isDone(state.week,state.dow);
+  h += '<div class="donebar"><button class="donebtn'+(on?" on":"")+'" id="doneBtn">'+(on?"✓ בוצע":"סימון: היום בוצע")+'</button></div>';
+  $("#p-day").innerHTML = h;
+  $("#doneBtn").onclick = () => { const k=doneKey(state.week,state.dow); isDone(state.week,state.dow)?LS.del(k):LS.set(k,"1"); render(); };
+  document.querySelectorAll(".mode button").forEach(bt => bt.onclick = () => { bt.dataset.m==="5" ? LS.set(modeKey(state.week),"1") : LS.del(modeKey(state.week)); render(); });
+  bindLog();
+}
+
+function summaryText(days){
+  const lim = sidOf(TODAY.week, NOW.getDay()) - days, rows = {};
+  Object.keys(LOG).filter(k=>k[0]!=="_" && DATA.EX[k]).forEach(k => Object.keys(LOG[k]).forEach(s => { s=+s; const e = LOG[k][s]; if (s < lim || !e.s || !e.s.some(x=>x&&x[1])) return;
+    const rir = e.rir===3?" · קל (3+)":e.rir===1?" · 1–2 ברזרבה":e.rir===0?" · עד כשל":"";
+    (rows[s] = rows[s] || []).push("  "+DATA.EX[k].name+": "+setsTxt(e, DATA.EX[k].u)+(DATA.EX[k].u.lab?" ("+DATA.EX[k].u.lab+")":"")+rir+(e.d?" [הקלה]":"")); }));
+  const out = Object.keys(rows).map(Number).sort((a,b)=>a-b).map(s => { const w = Math.floor((s%364)/7)+1; return fmt(dateOfSid(s))+" · שבוע "+w+" · "+DAYS[s%7]+"\n"+rows[s].join("\n"); });
+  return out.length ? "סיכום אימונים ("+days+" ימים אחרונים)\n\n"+out.join("\n\n") : "";
+}
+function copyText(t, btn){
+  const ok = () => { const o = btn.textContent; btn.textContent = "✓ הועתק"; setTimeout(()=>btn.textContent=o, 2000); };
+  const fallback = () => { const ta = $("#ioBox"); ta.value = t; ta.style.display="block"; ta.select(); try{document.execCommand("copy"); ok();}catch(e){} };
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(ok).catch(fallback); else fallback();
+}
+function startRest(sec){ tEnd=Date.now()+sec*1000; clearInterval(tInt); tInt=setInterval(tick,500); tick(); }
+document.querySelectorAll("[data-t]").forEach(b => b.onclick = () => { startRest(+b.dataset.t); $("#sheet").classList.remove("on"); });
+
+function renderGuide(){
+  let h = DATA.guide.map(g => '<div class="card"><h3>'+esc(g.title)+'</h3><ul>'+g.points.map(p=>'<li>'+nb(p)+'</li>').join("")+'</ul></div>').join("");
+  h += '<div class="card"><h3>הגדרות</h3><p>תאריך התחלה של התוכנית (יום ראשון):</p><div class="set-row"><input type="date" id="stIn" value="'+LS.get("sy_start",DATA.start)+'"><button class="btn pri" id="stSave">שמירה</button></div>';
+  h += '<label class="toggle"><input type="checkbox" id="autoT" '+(LS.get("sy_autotimer","1")==="1"?"checked":"")+'> טיימר מנוחה מתחיל לבד אחרי שרושמים חזרות</label>';
+  h += '<div class="set-row"><button class="btn danger" id="reset">איפוס סימוני "בוצע"</button></div></div>';
+  h += '<div class="card"><h3>גיבוי ושליחה ל-Claude</h3><p>הנתונים נשמרים רק בטלפון הזה. כדאי לגבות פעם בחודש.</p>';
+  h += '<div class="set-row"><button class="btn pri" id="sumBtn" style="flex:1">העתקת סיכום שבועיים</button></div>';
+  h += '<div class="set-row"><button class="btn" id="expBtn" style="flex:1">גיבוי (העתקה)</button><button class="btn" id="impBtn" style="flex:1">שחזור מגיבוי</button></div>';
+  h += '<textarea class="io" id="ioBox" style="display:none" placeholder="להדביק כאן את הגיבוי ואז ללחוץ שוב על שחזור"></textarea></div>';
+  $("#p-guide").innerHTML = h;
+  $("#stSave").onclick = () => { const v=$("#stIn").value; if(v){LS.set("sy_start",v); location.reload();} };
+  $("#autoT").onchange = e => LS.set("sy_autotimer", e.target.checked?"1":"0");
+  $("#sumBtn").onclick = e => { const t = summaryText(14); if (!t) { e.target.textContent = "אין עדיין נתונים"; return; } copyText(t, e.target); };
+  $("#expBtn").onclick = e => copyText(JSON.stringify({v:1, log:LOG}), e.target);
+  $("#impBtn").onclick = e => { const ta = $("#ioBox"); if (ta.style.display==="none" || !ta.value.trim()) { ta.value=""; ta.style.display="block"; ta.focus(); return; }
+    try { const o = JSON.parse(ta.value); if (!o.log) throw 0; LOG = o.log; saveLog(); e.target.textContent = "✓ שוחזר"; ta.style.display="none"; render(); } catch(err) { e.target.textContent = "הגיבוי לא תקין"; } };
+  const r = $("#reset"); let armed=false;
+  r.onclick = () => { if(!armed){armed=true;r.classList.add("arm");r.textContent="לחיצה נוספת לאישור";setTimeout(()=>{armed=false;r.classList.remove("arm");r.textContent='איפוס סימוני "בוצע"'},3000);return;}
+    try{Object.keys(localStorage).filter(k=>k.startsWith("sy_done_")).forEach(k=>localStorage.removeItem(k))}catch(e){} render(); renderGuide(); };
+}
+
+showPage("day"); render(); renderGuide();
+if ("serviceWorker" in navigator && location.protocol==="https:") navigator.serviceWorker.register("sw.js").catch(()=>{});
+</script>
+</body>
+</html>
