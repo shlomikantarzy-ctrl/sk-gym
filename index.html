@@ -210,6 +210,7 @@ body:not(.p-day) .strip, body:not(.p-day) .fab{display:none}
 .ex.complete .exdone{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 .hist{font-size:.875rem;color:var(--muted);margin:4px 0 8px;padding:0;list-style:none}
 .hist li{display:flex;justify-content:space-between;gap:8px;padding:5px 0;border-bottom:1px solid var(--line)}
+.bk-info{margin:4px 0;font-size:.8125rem;color:var(--muted)}
 textarea.io{width:100%;min-height:90px;border-radius:10px;border:1px solid var(--line);background:var(--surface2);color:var(--text);padding:8px;font-size:.8125rem;margin-top:8px;direction:ltr}
 .toggle{display:flex;align-items:center;gap:10px;margin-top:10px;font-size:.9375rem}
 .toggle input{width:22px;height:22px;accent-color:var(--accent)}
@@ -501,6 +502,56 @@ let LOG = null; try { LOG = JSON.parse(LS.get(LOGK, "null")); } catch(e) { LOG =
 if (!LOG || typeof LOG !== "object") { LOG = JSON.parse(JSON.stringify(DATA.seed || {})); LS.set(LOGK, JSON.stringify(LOG)); }
 function saveLog(){ LS.set(LOGK, JSON.stringify(LOG)); }
 
+// --- ask the browser not to evict this site's storage: the log lives only on this phone.
+// The browser may say no; the answer is shown in the backup card, never assumed.
+let PERSIST = null; // null: unsupported or not answered yet
+function persistLabel(){
+  if (PERSIST === true) return "אחסון קבוע: פעיל. הדפדפן לא ימחק את הנתונים מעצמו.";
+  if (PERSIST === false) return "אחסון קבוע: הדפדפן לא אישר. גיבוי לקובץ חשוב במיוחד.";
+  return "אחסון קבוע: לא נתמך בדפדפן הזה. גיבוי לקובץ חשוב במיוחד.";
+}
+if (navigator.storage && navigator.storage.persist) {
+  navigator.storage.persisted()
+    .then(p => p || navigator.storage.persist())
+    .then(p => { PERSIST = p; const el = $("#persistTxt"); if (el) el.textContent = persistLabel(); },
+          err => console.warn("storage.persist failed", err));
+}
+
+// --- backups. v2 carries every sy_* setting (start date, 5-day weeks, meal choices, done marks) besides the log.
+const BK_LAST = "sy_last_backup", BK_REMIND_DAYS = 14;
+function appKeys(){
+  try { return Object.keys(localStorage).filter(k => k.startsWith("sy_") && k !== LOGK && k !== BK_LAST); }
+  catch(e) { console.warn("localStorage not readable", e); return []; }
+}
+function backupData(){ const keys = {}; appKeys().forEach(k => keys[k] = LS.get(k, "")); return {v:2, log:LOG, keys}; }
+function markBackedUp(){ LS.set(BK_LAST, String(Date.now())); }
+function backupAgeDays(){ const t = +LS.get(BK_LAST, "0"); return t ? Math.floor((Date.now()-t)/864e5) : null; }
+function hasLog(){ return Object.keys(LOG).some(k => k[0] !== "_" && Object.keys(LOG[k]||{}).length); }
+function needsBackup(){ const a = backupAgeDays(); return hasLog() && (a === null || a >= BK_REMIND_DAYS); }
+function backupLabel(){ const a = backupAgeDays();
+  return a === null ? "עדיין לא נעשה גיבוי מהטלפון הזה." : a === 0 ? "גיבוי אחרון: היום." : "גיבוי אחרון: לפני "+a+" ימים."; }
+// accepts v1 {v:1, log} and v2 {v:2, log, keys}
+function restoreFrom(text){
+  const o = JSON.parse(text);
+  if (!o || typeof o.log !== "object" || !o.log) throw new Error("no log in backup");
+  if (o.keys && typeof o.keys === "object") Object.keys(o.keys).filter(k => k.startsWith("sy_")).forEach(k => LS.set(k, String(o.keys[k])));
+  LOG = o.log; saveLog();
+  return !!o.keys;
+}
+function backupFile(btn){
+  const d = new Date(), name = "sk-gym-backup-"+d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")+".json";
+  const file = new File([JSON.stringify(backupData())], name, {type:"application/json"});
+  const done = () => { markBackedUp(); btn.textContent = "✓ נשמר"; refreshBackupInfo(); };
+  const download = () => { const a = document.createElement("a"); a.href = URL.createObjectURL(file); a.download = name;
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 10000); done(); };
+  if (navigator.canShare && navigator.canShare({files:[file]})) {
+    navigator.share({files:[file], title:"SK Gym גיבוי"}).then(done, err => {
+      if (err && err.name === "AbortError") return; // user closed the share sheet: nothing was saved
+      console.warn("share failed, falling back to download", err); download(); });
+  } else download();
+}
+function refreshBackupInfo(){ const el = $("#bkTxt"); if (el) el.textContent = backupLabel(); const n = $("#bkNote"); if (n && !needsBackup()) n.remove(); }
+
 // --- day rollover: re-open on a new day even if the app stayed in memory
 function checkDay(){ if (new Date().toDateString() !== NOW.toDateString()) location.reload(); }
 document.addEventListener("visibilitychange", () => { if (!document.hidden) checkDay(); });
@@ -722,7 +773,8 @@ function renderHeader(){
 function renderDay(){
   const p = plan(state.week, state.dow), b = p.block, deload = !!b.deload, sid = sidOf(state.week, state.dow);
   const m5 = is5(state.week);
-  let h = '<div class="mode"><span>השבוע:</span><button data-m="4" class="'+(m5?"":"on")+'">4 אימונים</button><button data-m="5" class="'+(m5?"on":"")+'">5 אימונים</button></div>';
+  let h = needsBackup() ? '<div class="note warm" id="bkNote">'+esc(backupLabel())+' הנתונים שמורים רק בטלפון. <button class="btn" style="margin-top:8px;width:100%" onclick="showPage(\'guide\');renderGuide();window.scrollTo(0,0)">לגיבוי</button></div>' : '';
+  h += '<div class="mode"><span>השבוע:</span><button data-m="4" class="'+(m5?"":"on")+'">4 אימונים</button><button data-m="5" class="'+(m5?"on":"")+'">5 אימונים</button></div>';
   h += '<div class="hero"><h1 class="dayname">'+DAYS[state.dow]+'</h1><div class="daytitle">'+esc(p.title)+' · '+esc(p.sub)+'</div><div class="chips">';
   h += '<span class="chip strong">'+esc(p.time)+'</span>';
   if (p.kind==="gym") { const sets = p.items.reduce((a,it)=>a+(deload?2:it.sets),0);
@@ -761,8 +813,8 @@ function summaryText(days){
   const out = Object.keys(rows).map(Number).sort((a,b)=>a-b).map(s => { const w = Math.floor((s%364)/7)+1; return fmt(dateOfSid(s))+" · שבוע "+w+" · "+DAYS[s%7]+"\n"+rows[s].join("\n"); });
   return out.length ? "סיכום אימונים ("+days+" ימים אחרונים)\n\n"+out.join("\n\n") : "";
 }
-function copyText(t, btn){
-  const ok = () => { const o = btn.textContent; btn.textContent = "✓ הועתק"; setTimeout(()=>btn.textContent=o, 2000); };
+function copyText(t, btn, onOk){
+  const ok = () => { if (onOk) onOk(); const o = btn.textContent; btn.textContent = "✓ הועתק"; setTimeout(()=>btn.textContent=o, 2000); };
   const fallback = () => { const ta = $("#ioBox"); ta.value = t; ta.style.display="block"; ta.select(); try{document.execCommand("copy"); ok();}catch(e){} };
   if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(ok).catch(fallback); else fallback();
 }
@@ -774,17 +826,27 @@ function renderGuide(){
   h += '<div class="card"><h3>הגדרות</h3><p>תאריך התחלה של התוכנית (יום ראשון):</p><div class="set-row"><input type="date" id="stIn" value="'+LS.get("sy_start",DATA.start)+'"><button class="btn pri" id="stSave">שמירה</button></div>';
   h += '<label class="toggle"><input type="checkbox" id="autoT" '+(LS.get("sy_autotimer","1")==="1"?"checked":"")+'> טיימר מנוחה מתחיל לבד אחרי שרושמים חזרות</label>';
   h += '<div class="set-row"><button class="btn danger" id="reset">איפוס סימוני "בוצע"</button></div></div>';
-  h += '<div class="card"><h3>גיבוי ושליחה ל-Claude</h3><p>הנתונים נשמרים רק בטלפון הזה. כדאי לגבות פעם בחודש.</p>';
-  h += '<div class="set-row"><button class="btn pri" id="sumBtn" style="flex:1">העתקת סיכום שבועיים</button></div>';
+  h += '<div class="card"><h3>גיבוי ושליחה ל-Claude</h3><p>הנתונים נשמרים רק בטלפון הזה. כדאי לגבות לקובץ פעם בשבועיים, ולשמור אותו מחוץ לטלפון (מייל לעצמך, Drive, OneDrive).</p>';
+  h += '<p class="bk-info" id="bkTxt">'+esc(backupLabel())+'</p><p class="bk-info" id="persistTxt">'+esc(persistLabel())+'</p>';
+  h += '<div class="set-row"><button class="btn pri" id="fileBtn" style="flex:1">גיבוי לקובץ</button><button class="btn" id="fileImpBtn" style="flex:1">שחזור מקובץ</button></div>';
+  h += '<input type="file" id="fileIn" accept=".json,application/json" style="display:none">';
+  h += '<div class="set-row"><button class="btn" id="sumBtn" style="flex:1">העתקת סיכום שבועיים</button></div>';
   h += '<div class="set-row"><button class="btn" id="expBtn" style="flex:1">גיבוי (העתקה)</button><button class="btn" id="impBtn" style="flex:1">שחזור מגיבוי</button></div>';
   h += '<textarea class="io" id="ioBox" style="display:none" placeholder="להדביק כאן את הגיבוי ואז ללחוץ שוב על שחזור"></textarea></div>';
   $("#p-guide").innerHTML = h;
   $("#stSave").onclick = () => { const v=$("#stIn").value; if(v){LS.set("sy_start",v); location.reload();} };
   $("#autoT").onchange = e => LS.set("sy_autotimer", e.target.checked?"1":"0");
   $("#sumBtn").onclick = e => { const t = summaryText(14); if (!t) { e.target.textContent = "אין עדיין נתונים"; return; } copyText(t, e.target); };
-  $("#expBtn").onclick = e => copyText(JSON.stringify({v:1, log:LOG}), e.target);
+  $("#expBtn").onclick = e => copyText(JSON.stringify(backupData()), e.target, () => { markBackedUp(); refreshBackupInfo(); });
   $("#impBtn").onclick = e => { const ta = $("#ioBox"); if (ta.style.display==="none" || !ta.value.trim()) { ta.value=""; ta.style.display="block"; ta.focus(); return; }
-    try { const o = JSON.parse(ta.value); if (!o.log) throw 0; LOG = o.log; saveLog(); e.target.textContent = "✓ שוחזר"; ta.style.display="none"; render(); } catch(err) { e.target.textContent = "הגיבוי לא תקין"; } };
+    try { const withKeys = restoreFrom(ta.value); if (withKeys) { location.reload(); return; } e.target.textContent = "✓ שוחזר"; ta.style.display="none"; render(); }
+    catch(err) { console.warn("restore failed", err); e.target.textContent = "הגיבוי לא תקין"; } };
+  $("#fileBtn").onclick = e => backupFile(e.target);
+  $("#fileImpBtn").onclick = () => $("#fileIn").click();
+  $("#fileIn").onchange = e => { const f = e.target.files && e.target.files[0], btn = $("#fileImpBtn"); if (!f) return;
+    f.text().then(t => { if (restoreFrom(t)) { location.reload(); return; } btn.textContent = "✓ שוחזר"; render(); })
+      .catch(err => { console.warn("restore from file failed", err); btn.textContent = "הקובץ לא תקין"; })
+      .finally(() => { e.target.value = ""; }); };
   const r = $("#reset"); let armed=false;
   r.onclick = () => { if(!armed){armed=true;r.classList.add("arm");r.textContent="לחיצה נוספת לאישור";setTimeout(()=>{armed=false;r.classList.remove("arm");r.textContent='איפוס סימוני "בוצע"'},3000);return;}
     try{Object.keys(localStorage).filter(k=>k.startsWith("sy_done_")).forEach(k=>localStorage.removeItem(k))}catch(e){} render(); renderGuide(); };
